@@ -202,6 +202,8 @@
   #status #stMsg { flex: 1; border-left: 0; overflow: hidden; text-overflow: ellipsis; }
   #status b { font-weight: 400; color: var(--mute); }
 
+  /* narrower windows: tighten the top bar so it stays on one row */
+  @media (max-width: 1000px) { .bar { gap: 4px 5px; padding: 4px; } .bar .brand { display: none; } .bar button { padding: 0 5px; } #zoomLabel { width: 5ch; } #fileLabel { width: 7ch; } }
   @media (pointer: coarse) { :root { --ch: 30px; } }
   @media (max-width: 860px) {
     main { grid-template-columns: 1fr; grid-template-rows: 1fr minmax(0, 44vh); }
