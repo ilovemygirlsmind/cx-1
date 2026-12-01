@@ -31,7 +31,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 ## Auto-detect
 
-**Detect** (`D`) finds exposed body parts and adds a region over each one, using the current effect and feather. It runs entirely in the browser; images are not uploaded.
+**Detect** (`D`) finds exposed body parts and adds a region over each one. Detected regions are blurred by default; the Detect section has its own effect choice, and strength, colour and feather come from the Effect section. It runs entirely in the browser; images are not uploaded.
 
 - Categories: genitalia, asshole, breasts, ass (on by default); male chest, clothed areas, faces, feet (off by default).
 - **Conf %** sets the minimum confidence, **Pad %** grows each box, and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
