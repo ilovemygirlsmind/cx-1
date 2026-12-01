@@ -1,4 +1,4 @@
-# censoro
+# CX-1
 
 A small, private, in-browser tool for manually censoring parts of images: blur, pixelate, black bars, or static.
 
@@ -90,7 +90,7 @@ For anything truly sensitive (passwords, ID numbers, faces you need to protect),
 
 ## Licence
 
-Censoro is released under the [GNU Affero General Public License v3.0](LICENSE).
+CX-1 is released under the [GNU Affero General Public License v3.0](LICENSE).
 
 It bundles two third-party components:
 

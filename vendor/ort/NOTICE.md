@@ -8,4 +8,4 @@ released under the MIT License. They are unmodified.
 - `ort-wasm-simd-threaded.mjs`
 - `ort-wasm-simd-threaded.wasm`
 
-Censoro loads them only when Detect is first used.
+CX-1 loads them only when Detect is first used.

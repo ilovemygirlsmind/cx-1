@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Censoro</title>
+<title>CX-1</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff'/%3E%3Crect x='4' y='12' width='24' height='8' fill='%23000000'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -174,7 +174,7 @@
 <body>
 
 <header class="bar">
-  <span class="brand">CENSORO</span>
+  <span class="brand">CX-1</span>
   <div class="grp">
     <button id="openBtn" title="Add one or more images to the queue (Ctrl+O)">Open</button>
   </div>
@@ -1083,7 +1083,7 @@ async function saveAll() {
   }
   if (!entries.length) { msg('Nothing could be exported.'); S.busy = false; updateUI(); return; }
   const t = new Date();
-  const zipName = `censoro-${t.getFullYear()}${pad2(t.getMonth() + 1)}${pad2(t.getDate())}-${pad2(t.getHours())}${pad2(t.getMinutes())}.zip`;
+  const zipName = `cx-1-${t.getFullYear()}${pad2(t.getMonth() + 1)}${pad2(t.getDate())}-${pad2(t.getHours())}${pad2(t.getMinutes())}.zip`;
   const zip = makeZip(entries);
   if (await saveBlob(zip, zipName)) {
     entries.forEach(e => { e.d.saved = true; });
