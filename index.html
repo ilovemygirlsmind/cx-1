@@ -10,14 +10,14 @@
     color-scheme: light dark;
     /* palette sampled from usgraphics.com: white sheet on #eee, pure black ink and rules,
        neutral grey scale, and their blue / gold / green / red as the only colours */
-    --paper: light-dark(#eeeeee, #1c1c1c);
-    --pane:  light-dark(#ffffff, #111111);
+    --paper: light-dark(#eeeeee, #222222);
+    --pane:  light-dark(#ffffff, #141414);
     --ink:   light-dark(#000000, #eeeeee);
     --mute:  light-dark(#555555, #999999);
-    --rule:  light-dark(#000000, #777777);
-    --hair:  light-dark(#bfbfbf, #333333);
+    --rule:  light-dark(#000000, #6e6e6e);
+    --hair:  light-dark(#bfbfbf, #3a3a3a);
     --field: light-dark(#ffffff, #000000);
-    --well:  light-dark(#999999, #333333);
+    --well:  light-dark(#999999, #2b2b2b);
     --blue:  light-dark(#002dce, #7d95ff);
     --gold:  #ffb700;
     --green: #00794c;
@@ -385,6 +385,14 @@
     <div class="sec">
       <h2>Settings</h2>
       <div class="body">
+        <div class="swrow">
+          <span class="lab">Theme</span>
+          <div class="seg" id="theme">
+            <button data-t="auto" title="Follow the system setting">Auto</button>
+            <button data-t="light">Light</button>
+            <button data-t="dark">Dark</button>
+          </div>
+        </div>
         <label class="chk" title="Detect categories read: Pussy / dick, Asshole, Boobs, Ass"><input type="checkbox" id="explicitNames">Explicit category names</label>
       </div>
     </div>
@@ -1851,6 +1859,21 @@ $('#modelFile').addEventListener('change', async (e) => {
   msg(`Model file ${f.name} loaded (${(f.size / 1048576).toFixed(1)} MB). Press Detect.`);
 });
 updateDetect();
+
+// theme: auto follows the system (or whatever the host page set); light / dark force it
+const hostTheme = document.documentElement.getAttribute('data-theme');
+let theme = 'auto';
+try { theme = localStorage.getItem('cx1.theme') || 'auto'; } catch { /* storage unavailable */ }
+function setTheme(t, save) {
+  theme = ['light', 'dark'].includes(t) ? t : 'auto';
+  const root = document.documentElement;
+  if (theme !== 'auto') root.setAttribute('data-theme', theme);
+  else if (hostTheme) root.setAttribute('data-theme', hostTheme); else root.removeAttribute('data-theme');
+  $$('#theme button').forEach(b => b.classList.toggle('on', b.dataset.t === theme));
+  if (save) { try { localStorage.setItem('cx1.theme', theme); } catch { /* applies to this visit only */ } }
+}
+$('#theme').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.t, true); });
+setTheme(theme, false);
 
 // range + number pair: onInput(v) live, onCommit() when the change is final
 function bindPair(id, onInput, onCommit) {

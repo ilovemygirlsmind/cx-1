@@ -29,6 +29,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.
 - **Export** as PNG, JPEG, or WebP at full resolution, or copy to the clipboard. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
+- **Light and dark themes:** Settings → Theme (Auto follows your system). Remembered in your browser.
 - **Status bar** shows cursor position, image size, selection geometry, and history depth; every action reports what it did.
 
 ## Auto-detect
