@@ -107,6 +107,8 @@
   #colorPick { width: 28px; height: var(--ch); padding: 0; border: 1px solid var(--rule); background: var(--field); margin-left: -1px; }
   .stamp { display: grid; grid-template-columns: 1fr 2ch 7ch 2ch 7ch; gap: 6px; align-items: center; }
   .stamp input { width: 100%; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .chk { display: flex; align-items: center; cursor: pointer; }
 
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -316,6 +318,39 @@
     </div>
 
     <div class="sec">
+      <h2>Detect <span id="detTag">model not loaded</span></h2>
+      <div class="body">
+        <div class="checks" id="detGroups"></div>
+        <div class="field">
+          <label for="detConfN" title="Minimum confidence. Lower finds more, with more false hits.">Conf %</label>
+          <input type="range" id="detConf" min="5" max="95" value="25" tabindex="-1">
+          <input type="number" id="detConfN" min="5" max="95" value="25">
+        </div>
+        <div class="field">
+          <label for="detPadN" title="Grow each detected box by this share of its size">Pad %</label>
+          <input type="range" id="detPad" min="0" max="100" value="15" tabindex="-1">
+          <input type="number" id="detPadN" min="0" max="100" value="15">
+        </div>
+        <div class="two">
+          <div class="seg" id="detShape" title="Shape of the regions it adds">
+            <button data-s="rect">Rect</button>
+            <button data-s="ellipse">Ellipse</button>
+          </div>
+          <div class="seg" id="detRes" title="Analysis size. 640 is slower and can find smaller areas.">
+            <button data-r="320">320</button>
+            <button data-r="640">640</button>
+          </div>
+        </div>
+        <div class="seg">
+          <button id="detBtn" disabled title="Replaces earlier auto regions in this file. Undoable.">Detect (D)</button>
+          <button id="detAllBtn" disabled title="Runs on every file in the queue. Undoable per file.">Detect all files</button>
+        </div>
+        <button id="modelBtn" class="hidden" title="Pick 320n.onnx from the NudeNet project">Load model file (.onnx)</button>
+        <p class="note">Runs on this device. A first pass only: it misses things and makes false hits. Review every image.</p>
+      </div>
+    </div>
+
+    <div class="sec">
       <h2>Batch <span id="batchTag">0 files</span></h2>
       <div class="body">
         <button id="toAllBtn" disabled title="Replaces the regions in every other file with a copy of these, scaled to each image. Undoable per file.">Apply these regions to all files</button>
@@ -333,6 +368,7 @@
           <dt>X</dt><dd>swap stamp W/H</dd>
           <dt>1 2 3 4</dt><dd>blur, pixelate, bar, static</dd>
           <dt>Q</dt><dd>quick mode on/off</dd>
+          <dt>D</dt><dd>auto-detect in this file</dd>
           <dt>N P</dt><dd>next / previous file</dd>
           <dt>Enter</dt><dd>next file (quick mode)</dd>
           <dt>Right-click</dt><dd>delete region (quick / stamp)</dd>
@@ -361,6 +397,7 @@
 </footer>
 
 <input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="modelFile" accept=".onnx" hidden>
 
 <script>
 (() => {
@@ -1017,6 +1054,147 @@ async function copyImage() {
   } catch { msg('Clipboard is not available here. Use Save.'); }
 }
 
+/* --------------------------------------------------------------- detect */
+// Body-part detection with the NudeNet 320n model, run in the browser by
+// onnxruntime-web (WebAssembly). Nothing leaves the device. Detections become
+// ordinary regions, flagged auto so a re-run replaces them.
+const DET_LABELS = ['FEMALE_GENITALIA_COVERED', 'FACE_FEMALE', 'BUTTOCKS_EXPOSED', 'FEMALE_BREAST_EXPOSED', 'FEMALE_GENITALIA_EXPOSED',
+  'MALE_BREAST_EXPOSED', 'ANUS_EXPOSED', 'FEET_EXPOSED', 'BELLY_COVERED', 'FEET_COVERED', 'ARMPITS_COVERED', 'ARMPITS_EXPOSED',
+  'FACE_MALE', 'BELLY_EXPOSED', 'MALE_GENITALIA_EXPOSED', 'ANUS_COVERED', 'FEMALE_BREAST_COVERED', 'BUTTOCKS_COVERED'];
+const DET_GROUPS = [
+  { id: 'gen',  name: 'Genitalia',    on: true,  cls: ['FEMALE_GENITALIA_EXPOSED', 'MALE_GENITALIA_EXPOSED'] },
+  { id: 'anus', name: 'Anus',         on: true,  cls: ['ANUS_EXPOSED'] },
+  { id: 'fbr',  name: 'Breasts (F)',  on: true,  cls: ['FEMALE_BREAST_EXPOSED'] },
+  { id: 'butt', name: 'Buttocks',     on: true,  cls: ['BUTTOCKS_EXPOSED'] },
+  { id: 'mbr',  name: 'Chest (M)',    on: false, cls: ['MALE_BREAST_EXPOSED'] },
+  { id: 'cov',  name: 'Clothed',      on: false, cls: ['FEMALE_GENITALIA_COVERED', 'ANUS_COVERED', 'FEMALE_BREAST_COVERED', 'BUTTOCKS_COVERED'] },
+  { id: 'face', name: 'Faces',        on: false, cls: ['FACE_FEMALE', 'FACE_MALE'] },
+  { id: 'feet', name: 'Feet',         on: false, cls: ['FEET_EXPOSED', 'FEET_COVERED'] },
+];
+const det = { session: null, modelBuf: null, conf: 25, pad: 15, shape: 'rect', res: 320,
+  on: new Set(DET_GROUPS.filter(g => g.on).map(g => g.id)) };
+const groupOf = (label) => DET_GROUPS.find(g => g.cls.includes(label));
+
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('script')); document.head.appendChild(el); });
+}
+
+async function detSession() {
+  if (det.session) return det.session;
+  if (location.protocol === 'file:') throw new Error('Detect needs the app served over http(s) (GitHub Pages or a local web server); it cannot load its engine from a file:// page.');
+  $('#detTag').textContent = 'loading...';
+  const base = new URL('vendor/ort/', document.baseURI).href;
+  if (!window.ort) {
+    try { await loadScript(base + 'ort.wasm.min.js'); } catch { throw new Error('Detect engine (vendor/ort) could not be loaded.'); }
+  }
+  ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1;
+  if (!det.modelBuf) {
+    let r = null;
+    try { r = await fetch(new URL('models/320n.onnx', document.baseURI).href); } catch { /* handled below */ }
+    if (!r || !r.ok) { $('#modelBtn').classList.remove('hidden'); throw new Error('Model file models/320n.onnx not found. Use "Load model file" to pick it.'); }
+    det.modelBuf = await r.arrayBuffer();
+  }
+  try { det.session = await ort.InferenceSession.create(det.modelBuf, { executionProviders: ['wasm'] }); }
+  catch (err) { det.modelBuf = null; $('#modelBtn').classList.remove('hidden'); throw new Error('Model could not be started here: ' + (err && err.message || err)); }
+  $('#modelBtn').classList.add('hidden');
+  $('#detTag').textContent = 'model ready';
+  return det.session;
+}
+
+// Run the detector on a canvas of original pixels. Returns [{label, score, x, y, w, h}] in image px.
+async function detectCanvas(src) {
+  const session = await detSession();
+  const w = src.width, h = src.height, m = Math.max(w, h), N = det.res;
+  const c = mk(N, N), cc = c.getContext('2d', { willReadFrequently: true });
+  cc.fillStyle = '#000'; cc.fillRect(0, 0, N, N);         // pad to a square, bottom/right
+  cc.imageSmoothingQuality = 'high';
+  cc.drawImage(src, 0, 0, w, h, 0, 0, w * N / m, h * N / m);
+  const d = cc.getImageData(0, 0, N, N).data, n = N * N, f = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) { f[i] = d[i * 4] / 255; f[n + i] = d[i * 4 + 1] / 255; f[2 * n + i] = d[i * 4 + 2] / 255; }
+  const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) });
+  const t = out[session.outputNames[0]], A = t.dims[2], o = t.data, C = DET_LABELS.length;
+  const k = m / N, thr = det.conf / 100, boxes = [];
+  for (let i = 0; i < A; i++) {
+    let best = 0, cls = -1;
+    for (let j = 0; j < C; j++) { const v = o[(4 + j) * A + i]; if (v > best) { best = v; cls = j; } }
+    if (best < thr) continue;
+    const bw = o[2 * A + i] * k, bh = o[3 * A + i] * k;
+    const x0 = clamp(o[i] * k - bw / 2, 0, w), y0 = clamp(o[A + i] * k - bh / 2, 0, h);
+    const x1 = clamp(o[i] * k + bw / 2, 0, w), y1 = clamp(o[A + i] * k + bh / 2, 0, h);
+    if (x1 - x0 >= 1 && y1 - y0 >= 1) boxes.push({ label: DET_LABELS[cls], score: best, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+  }
+  // non-maximum suppression (class-agnostic, IoU 0.45), as in the reference implementation
+  boxes.sort((a, b) => b.score - a.score);
+  const keep = [];
+  for (const b of boxes) {
+    const clash = keep.some(q => {
+      const iw = Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x), ih = Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y);
+      if (iw <= 0 || ih <= 0) return false;
+      const inter = iw * ih; return inter / (b.w * b.h + q.w * q.h - inter) > 0.45;
+    });
+    if (!clash) keep.push(b);
+  }
+  return keep;
+}
+
+function detToRegions(dets, W, H) {
+  const eff = S.defaults.effect;
+  return dets.filter(b => { const g = groupOf(b.label); return g && det.on.has(g.id); }).map(b => {
+    const px = b.w * det.pad / 100, py = b.h * det.pad / 100;
+    const x0 = Math.max(0, b.x - px), y0 = Math.max(0, b.y - py), x1 = Math.min(W, b.x + b.w + px), y1 = Math.min(H, b.y + b.h + py);
+    return { id: nextId++, shape: det.shape, effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: S.defaults.feather,
+      seed: (Math.random() * 2 ** 31) | 0, x: x0, y: y0, w: x1 - x0, h: y1 - y0, auto: true,
+      label: `${groupOf(b.label).name} ${Math.round(b.score * 100)}%` };
+  });
+}
+const detSummary = (regs) => {
+  const by = {}; regs.forEach(r => { const k = r.label.replace(/ \d+%$/, ''); by[k] = (by[k] || 0) + 1; });
+  return Object.entries(by).map(([k, n]) => `${n} ${k}`).join(', ');
+};
+
+async function detectCurrent() {
+  if (!S.img || S.busy) return;
+  S.busy = true; updateUI(); msg('Detecting...');
+  try {
+    const t0 = performance.now();
+    const regs = detToRegions(await detectCanvas(S.img), S.W, S.H);
+    S.regions = S.regions.filter(r => !r.auto).concat(regs); S.selected = null; S.ghost = null;
+    refreshNow(); commit();
+    msg(regs.length ? `Detect: added ${regs.length} region${regs.length > 1 ? 's' : ''} (${detSummary(regs)}) in ${Math.round(performance.now() - t0)} ms. Review them; it can miss things.`
+      : `Detect: nothing found at ${det.conf}% in the selected categories. That is not proof there is nothing; check the image.`);
+  } catch (err) { msg(err.message || 'Detect failed.'); if (!det.session) $('#detTag').textContent = 'model not loaded'; }
+  S.busy = false; updateUI();
+}
+
+async function detectAll() {
+  if (!S.docs.length || S.busy) return;
+  S.busy = true; updateUI(); stash();
+  let total = 0, hit = 0, failed = 0;
+  try {
+    for (let i = 0; i < S.docs.length; i++) {
+      const d = S.docs[i], isCur = d === doc();
+      msg(`Detecting ${i + 1}/${S.docs.length}: ${d.name}`);
+      await new Promise(r => setTimeout(r));
+      let src;
+      try { src = isCur ? S.img : await decode(d); } catch { d.bad = true; failed++; continue; }
+      const regs = detToRegions(await detectCanvas(src), src.width, src.height);
+      if (isCur) { S.regions = S.regions.filter(r => !r.auto).concat(regs); S.selected = null; refreshNow(); commit(); }
+      else {
+        const next = d.regions.filter(r => !r.auto).concat(regs), snap = JSON.stringify(next);
+        if (snap !== d.hcur) { d.past.push(d.hcur); d.hcur = snap; d.future = []; d.regions = next; d.dirty = true; d.saved = false; }
+      }
+      total += regs.length; if (regs.length) hit++;
+    }
+    msg(`Detect all: ${total} region${total === 1 ? '' : 's'} across ${hit} of ${S.docs.length} files` + (failed ? `, ${failed} unreadable` : '') + '. Review each file; it can miss things.');
+  } catch (err) { msg(err.message || 'Detect failed.'); if (!det.session) $('#detTag').textContent = 'model not loaded'; }
+  S.busy = false; updateUI();
+}
+
+function updateDetect() {
+  $$('#detShape button').forEach(b => b.classList.toggle('on', b.dataset.s === det.shape));
+  $$('#detRes button').forEach(b => b.classList.toggle('on', +b.dataset.r === det.res));
+}
+
 /* ----------------------------------------------------------------- zoom */
 function setScale(s, anchor) {
   if (!S.img) return;
@@ -1422,11 +1600,11 @@ function updateRegions() {
   $('#regionCount').textContent = n;
   $('#clearBtn').disabled = !n;
   if (!n) { $('#regions').innerHTML = '<div class="empty-row">No regions.</div>'; return; }
-  let h = '<table><tr><th class="n">#</th><th>Shape</th><th>Fx</th><th class="n">Amt</th><th class="n">Fth</th><th></th></tr>';
+  let h = '<table><tr><th class="n" title="a = added by Detect">#</th><th>Shape</th><th>Fx</th><th class="n">Amt</th><th class="n">Fth</th><th></th></tr>';
   for (let i = n - 1; i >= 0; i--) {
     const r = S.regions[i];
     const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : Math.round(r.amount);
-    h += `<tr class="row${r.id === S.selected ? ' on' : ''}" data-id="${r.id}"><td class="n">${i + 1}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
+    h += `<tr class="row${r.id === S.selected ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="Detected: ${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
       `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
   }
   $('#regions').innerHTML = h + '</table>';
@@ -1461,6 +1639,8 @@ function updateUI() {
   $('#clearQueueBtn').disabled = !n;
   $('#toAllBtn').disabled = n < 2 || !S.regions.length;
   $('#toNextBtn').disabled = S.cur < 0 || S.cur >= n - 1 || !S.regions.length;
+  $('#detBtn').disabled = !has || S.busy;
+  $('#detAllBtn').disabled = n < 2 || S.busy;
   $('#stImg').textContent = has ? `${S.W}x${S.H}` : '--';
   $('#stHist').textContent = `${S.past.length}/${S.future.length}`;
   updatePanel(); updateRegions(); updateFiles();
@@ -1474,6 +1654,20 @@ $('#stW').addEventListener('change', (e) => setStampSize(+e.target.value || S.st
 $('#stH').addEventListener('change', (e) => setStampSize(S.stamp.w, +e.target.value || S.stamp.h));
 $('#quick').addEventListener('change', (e) => setQuick(e.target.checked));
 $('#carry').addEventListener('change', (e) => { S.carry = e.target.checked; });
+
+$('#detGroups').innerHTML = DET_GROUPS.map(g => `<label class="chk"><input type="checkbox" data-g="${g.id}"${g.on ? ' checked' : ''}>${g.name}</label>`).join('');
+$('#detGroups').addEventListener('change', (e) => { const g = e.target.dataset.g; if (!g) return; e.target.checked ? det.on.add(g) : det.on.delete(g); });
+$('#detShape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { det.shape = b.dataset.s; updateDetect(); } });
+$('#detRes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { det.res = +b.dataset.r; updateDetect(); } });
+$('#detBtn').addEventListener('click', detectCurrent);
+$('#detAllBtn').addEventListener('click', detectAll);
+$('#modelBtn').addEventListener('click', () => $('#modelFile').click());
+$('#modelFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  det.modelBuf = await f.arrayBuffer(); det.session = null;
+  msg(`Model file ${f.name} loaded (${(f.size / 1048576).toFixed(1)} MB). Press Detect.`);
+});
+updateDetect();
 
 // range + number pair: onInput(v) live, onCommit() when the change is final
 function bindPair(id, onInput, onCommit) {
@@ -1504,6 +1698,8 @@ function setBrushSize(v) {
   setPair('brush', v); updateCursorCircle();
 }
 bindPair('brush', setBrushSize, finish);
+bindPair('detConf', (v) => { det.conf = v; }, () => {});
+bindPair('detPad', (v) => { det.pad = v; }, () => {});
 
 function applyColor(c, final) {
   c = c.toLowerCase();
@@ -1650,6 +1846,7 @@ window.addEventListener('keydown', (e) => {
   if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
   if (effs[k]) { setEffect(effs[k]); return; }
   if (lk === 'q') { setQuick(!S.quick); return; }
+  if (lk === 'd') { detectCurrent(); return; }
   if (lk === 'x' && S.tool === 'stamp') { setStampSize(S.stamp.h, S.stamp.w); return; }
   if (lk === 'n' || k === 'PageDown') { e.preventDefault(); go(1); return; }
   if (lk === 'p' || k === 'PageUp') { e.preventDefault(); go(-1); return; }

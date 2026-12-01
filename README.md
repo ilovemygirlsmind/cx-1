@@ -27,6 +27,20 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Export** as PNG, JPEG, or WebP at full resolution, or copy to the clipboard. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
 - **Status bar** shows cursor position, image size, selection geometry, and history depth; every action reports what it did.
 
+## Auto-detect
+
+**Detect** (`D`) finds exposed body parts and adds a region over each one, using the current effect and feather. It runs entirely in the browser; images are not uploaded.
+
+- Categories: genitalia, anus, breasts, buttocks (on by default); male chest, clothed areas, faces, feet (off by default).
+- **Conf %** sets the minimum confidence, **Pad %** grows each box, and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
+- Detected regions are ordinary regions (marked `a` in the table): move, resize, restyle or delete them. Running Detect again replaces the earlier detected regions and leaves hand-drawn ones alone.
+- **Detect all files** runs it across the queue.
+- It is a first pass, not a guarantee. It misses things and makes false hits, so review every image.
+
+Detect needs the page served over http(s) (GitHub Pages, or `python3 -m http.server` in this folder). Everything else also works by opening `index.html` directly.
+
+It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, expected at `models/320n.onnx`. If that file isn't there, the app offers a **Load model file** button so you can pick it from disk. The engine is [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), vendored in `vendor/ort/`.
+
 ## Batch work
 
 - **File queue** (left pane): `#`, name, region count, and state (`*` unsaved changes, `S` saved, `-` untouched). Click a row, or use `N` / `P`.
@@ -44,6 +58,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 | `X` (stamp) | Swap stamp width / height |
 | `1` `2` `3` `4` | Blur, pixelate, bar, static |
 | `Q` | Quick mode on/off |
+| `D` | Auto-detect in the current file |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |
 | `Enter` | Next file (quick mode) |
 | Right-click | Delete region (quick mode or stamp) |
