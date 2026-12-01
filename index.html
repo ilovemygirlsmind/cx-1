@@ -383,6 +383,13 @@
     </div>
 
     <div class="sec">
+      <h2>Settings</h2>
+      <div class="body">
+        <label class="chk" title="Detect categories read: Pussy / dick, Asshole, Boobs, Ass"><input type="checkbox" id="explicitNames">Explicit category names</label>
+      </div>
+    </div>
+
+    <div class="sec">
       <h2>Keys</h2>
       <div class="body">
         <dl class="keys">
@@ -1115,10 +1122,10 @@ const DET_LABELS = ['FEMALE_GENITALIA_COVERED', 'FACE_FEMALE', 'BUTTOCKS_EXPOSED
   'MALE_BREAST_EXPOSED', 'ANUS_EXPOSED', 'FEET_EXPOSED', 'BELLY_COVERED', 'FEET_COVERED', 'ARMPITS_COVERED', 'ARMPITS_EXPOSED',
   'FACE_MALE', 'BELLY_EXPOSED', 'MALE_GENITALIA_EXPOSED', 'ANUS_COVERED', 'FEMALE_BREAST_COVERED', 'BUTTOCKS_COVERED'];
 const DET_GROUPS = [
-  { id: 'gen',  name: 'Genitalia',    on: true,  cls: ['FEMALE_GENITALIA_EXPOSED', 'MALE_GENITALIA_EXPOSED'] },
-  { id: 'anus', name: 'Asshole',      on: true,  cls: ['ANUS_EXPOSED'] },
-  { id: 'fbr',  name: 'Breasts (F)',  on: true,  cls: ['FEMALE_BREAST_EXPOSED'] },
-  { id: 'butt', name: 'Ass',          on: true,  cls: ['BUTTOCKS_EXPOSED'] },
+  { id: 'gen',  name: 'Genitalia', alt: 'Pussy / dick', on: true,  cls: ['FEMALE_GENITALIA_EXPOSED', 'MALE_GENITALIA_EXPOSED'] },
+  { id: 'anus', name: 'Anus', alt: 'Asshole', on: true,  cls: ['ANUS_EXPOSED'] },
+  { id: 'fbr',  name: 'Breasts (F)', alt: 'Boobs', on: true,  cls: ['FEMALE_BREAST_EXPOSED'] },
+  { id: 'butt', name: 'Buttocks', alt: 'Ass', on: true,  cls: ['BUTTOCKS_EXPOSED'] },
   { id: 'mbr',  name: 'Chest (M)',    on: false, cls: ['MALE_BREAST_EXPOSED'] },
   { id: 'cov',  name: 'Clothed',      on: false, cls: ['FEMALE_GENITALIA_COVERED', 'ANUS_COVERED', 'FEMALE_BREAST_COVERED', 'BUTTOCKS_COVERED'] },
   { id: 'face', name: 'Faces',        on: false, cls: ['FACE_FEMALE', 'FACE_MALE'] },
@@ -1127,6 +1134,10 @@ const DET_GROUPS = [
 const det = { session: null, modelBuf: null, conf: 25, pad: 15, shape: 'rect', res: 320, effect: 'blur',
   on: new Set(DET_GROUPS.filter(g => g.on).map(g => g.id)) };
 const groupOf = (label) => DET_GROUPS.find(g => g.cls.includes(label));
+// category names: clinical by default, explicit wording as a saved setting
+let explicitNames = false;
+try { explicitNames = localStorage.getItem('cx1.explicitNames') === '1'; } catch { /* storage unavailable */ }
+const gname = (g) => (explicitNames && g.alt) || g.name;
 
 // Show / hide the busy stripes and report the current stage, then let the browser paint.
 async function detStage(text) {
@@ -1214,7 +1225,7 @@ function detToRegions(dets, W, H) {
     const x0 = Math.max(0, b.x - px), y0 = Math.max(0, b.y - py), x1 = Math.min(W, b.x + b.w + px), y1 = Math.min(H, b.y + b.h + py);
     return { id: nextId++, shape: det.shape, effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: S.defaults.feather,
       seed: (Math.random() * 2 ** 31) | 0, x: x0, y: y0, w: x1 - x0, h: y1 - y0, auto: true,
-      label: `${groupOf(b.label).name} ${Math.round(b.score * 100)}%` };
+      label: `${gname(groupOf(b.label))} ${Math.round(b.score * 100)}%` };
   });
 }
 const detSummary = (regs) => {
@@ -1818,7 +1829,14 @@ $('#stH').addEventListener('change', (e) => setStampSize(S.stamp.w, +e.target.va
 $('#quick').addEventListener('change', (e) => setQuick(e.target.checked));
 $('#carry').addEventListener('change', (e) => { S.carry = e.target.checked; });
 
-$('#detGroups').innerHTML = DET_GROUPS.map(g => `<label class="chk"><input type="checkbox" data-g="${g.id}"${g.on ? ' checked' : ''}>${g.name}</label>`).join('');
+const drawGroups = () => { $('#detGroups').innerHTML = DET_GROUPS.map(g => `<label class="chk"><input type="checkbox" data-g="${g.id}"${det.on.has(g.id) ? ' checked' : ''}>${gname(g)}</label>`).join(''); };
+drawGroups();
+$('#explicitNames').checked = explicitNames;
+$('#explicitNames').addEventListener('change', (e) => {
+  explicitNames = e.target.checked;
+  try { localStorage.setItem('cx1.explicitNames', explicitNames ? '1' : '0'); } catch { /* not saved; applies to this visit only */ }
+  drawGroups();
+});
 $('#detGroups').addEventListener('change', (e) => { const g = e.target.dataset.g; if (!g) return; e.target.checked ? det.on.add(g) : det.on.delete(g); });
 $('#detEffect').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { det.effect = b.dataset.e; updateDetect(); } });
 $('#detShape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { det.shape = b.dataset.s; updateDetect(); } });
