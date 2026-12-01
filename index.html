@@ -8,7 +8,7 @@
 <style>
   /* Palettes sampled from usgraphics.com.
      Light: white sheet on #eee, black ink and rules, gold on hover.
-     Dark: its own scheme, a black sheet with grey rules, where gold marks what is active and cyan replaces the blue. */
+     Dark: its own scheme, a black sheet with grey rules and light-grey active states; gold on hover, cyan in place of the blue. */
   :root {
     color-scheme: light;
     --paper: #eeeeee; --pane: #ffffff; --ink: #000000; --mute: #555555; --rule: #000000;
@@ -22,7 +22,7 @@
     color-scheme: dark;
     --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
     --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
-    --on-bg: #ffb700; --on-fg: #000000; --hover-bg: #eeeeee; --hover-fg: #000000; --accent: #ffb700;
+    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #eeeeee;
   } }
   /* a host page's own light/dark attribute, when it sets one */
   :root[data-theme=light] {
@@ -35,7 +35,7 @@
     color-scheme: dark;
     --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
     --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
-    --on-bg: #ffb700; --on-fg: #000000; --hover-bg: #eeeeee; --hover-fg: #000000; --accent: #ffb700;
+    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #eeeeee;
   }
   /* Theme chosen in Settings wins over all of the above */
   html:root[data-cx-theme=light] {
@@ -48,7 +48,7 @@
     color-scheme: dark;
     --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
     --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
-    --on-bg: #ffb700; --on-fg: #000000; --hover-bg: #eeeeee; --hover-fg: #000000; --accent: #ffb700;
+    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #eeeeee;
   }
   * { box-sizing: border-box; min-width: 0; }
   html, body { height: 100%; margin: 0; }
