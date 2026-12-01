@@ -76,6 +76,9 @@
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .seg > * + * { margin-left: -1px; }
   .seg button { padding: 0 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 1px 1px 0; }
+  .tiles button { margin: 0 -1px -1px 0; padding: 0 2px; grid-column: span 3; }
+  #tools button:nth-child(-n+3) { grid-column: span 2; }
   .field { display: grid; grid-template-columns: 9ch 1fr 7ch; align-items: center; gap: 6px; }
   .field > label, .lab { color: var(--mute); white-space: nowrap; }
   .field input[type=number] { width: 100%; }
@@ -218,12 +221,12 @@
     <div class="sec">
       <h2>Tool</h2>
       <div class="body">
-        <div class="seg" id="tools">
-          <button data-tool="select" title="Select / move / resize (V)">Select</button>
-          <button data-tool="rect" title="Rectangle (R)">Rect</button>
-          <button data-tool="ellipse" title="Ellipse (E)">Ellipse</button>
-          <button data-tool="brush" title="Freehand brush (B)">Brush</button>
-          <button data-tool="stamp" title="Stamp: the cursor previews the region; click places it; wheel resizes (S)">Stamp</button>
+        <div class="tiles" id="tools">
+          <button data-tool="select" title="Select / move / resize (V)">Select (V)</button>
+          <button data-tool="rect" title="Rectangle (R)">Rect (R)</button>
+          <button data-tool="ellipse" title="Ellipse (E)">Ellipse (E)</button>
+          <button data-tool="brush" title="Freehand brush (B)">Brush (B)</button>
+          <button data-tool="stamp" title="Stamp: the cursor previews the region; click places it; wheel resizes (S)">Stamp (S)</button>
         </div>
         <div class="stamp hidden" id="stampRow">
           <div class="seg" id="stampShape">
@@ -234,18 +237,18 @@
           <label class="lab" for="stH">H</label><input type="number" id="stH" min="2" title="Stamp height px">
         </div>
         <p class="note hidden" id="stampNote">Wheel: size. Shift+wheel: width. Alt+wheel: height. X: swap W/H. Right-click: delete.</p>
-        <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select</label>
+        <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select (Q)</label>
       </div>
     </div>
 
     <div class="sec">
       <h2>Effect <span id="editTag">new regions</span></h2>
       <div class="body">
-        <div class="seg" id="effects">
-          <button data-effect="blur" title="1">Blur</button>
-          <button data-effect="pixelate" title="2">Pixelate</button>
-          <button data-effect="bar" title="3">Bar</button>
-          <button data-effect="noise" title="4">Static</button>
+        <div class="tiles" id="effects">
+          <button data-effect="blur" title="1">Blur (1)</button>
+          <button data-effect="pixelate" title="2">Pixelate (2)</button>
+          <button data-effect="bar" title="3">Bar (3)</button>
+          <button data-effect="noise" title="4">Static (4)</button>
         </div>
         <div class="field" id="amountRow">
           <label for="amountN" id="amountLabel">Amount</label>
