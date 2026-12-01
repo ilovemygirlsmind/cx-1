@@ -711,12 +711,25 @@ function exportBlob(type, quality) {
   return new Promise((res, rej) => src.toBlob(b => b ? res(b) : rej(new Error('encode failed')), type, quality));
 }
 
+// When hosted as a Claude artifact, saving goes through the host's
+// downloads capability; everywhere else a plain <a download> is used.
+let hostDownloads = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(d => { hostDownloads = d; }).catch(() => {});
+}
+
 async function download() {
   if (!S.img) return;
   const type = $('#format').value, q = +$('#quality').value / 100;
   try {
     const blob = await exportBlob(type, q);
     const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+    if (hostDownloads) {
+      const filename = `${S.name}-censored.${ext}`;
+      try { await hostDownloads.save({ filename, data: blob }); toast(`Saved ${filename}`); }
+      catch (err) { toast(err && err.code === 'declined' ? 'Save cancelled' : 'Couldn’t save here, try Copy'); }
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `${S.name}-censored.${ext}`;
