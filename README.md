@@ -22,6 +22,8 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
   - **Static**: random noise that completely replaces the area.
 - **Feather:** softens a region's edge by 0-200 px. The softness extends *outward*; the area you drew stays covered at full strength, so feathering never thins the censoring.
 - **Edit after drawing:** select a region to move it, resize it from its handles, type exact X/Y/W/H, change its effect, strength or feather, reorder, duplicate, or delete it. Regions stack in order, so an effect drawn on top of a bar never reveals what's under the bar.
+- **Multiple selection** (Select tool): drag on empty space to box-select, `Shift`-click (or `Ctrl`-click) to add or remove a region, `Ctrl/Cmd+A` for all. Shift-click also works on rows in the regions table. A group moves, nudges, scales (wheel), duplicates and deletes together, and effect, strength, feather and colour changes apply to every selected region.
+- **Clean view:** press `H`, use the Outlines button, or click the grey area around the image to hide every outline and handle and see the result as it will export. Clicking the image brings them back.
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.
 - **Export** as PNG, JPEG, or WebP at full resolution, or copy to the clipboard. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
@@ -73,7 +75,11 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 | Arrows (`Shift` = x10) | Nudge selection |
 | `Ctrl/Cmd` `D` | Duplicate selection |
 | `Del` / `Backspace` | Delete selection |
+| Drag on empty space (Select) | Box-select regions (`Shift` adds) |
+| `Shift`/`Ctrl` + click | Add or remove a region from the selection |
+| `Ctrl/Cmd` `A` | Select all regions |
 | `Esc` | Deselect |
+| `H` (or click outside the image) | Hide / show outlines |
 | `Ctrl/Cmd` `Z` / `Shift Z` | Undo / redo |
 | `Ctrl/Cmd` `S` / `Shift S` | Save current / save all |
 | `Ctrl/Cmd` `O` | Open |

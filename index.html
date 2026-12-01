@@ -185,6 +185,9 @@
     <button id="zoomFit" title="Ctrl+0">Fit</button>
     <button id="zoom100" title="Ctrl+1">1:1</button>
   </div>
+  <div class="grp">
+    <button id="outBtn" class="on" title="Show or hide region outlines (H). Clicking the grey area around the image also hides them.">Outlines (H)</button>
+  </div>
   <span class="grow"></span>
   <div class="grp">
     <select id="format" title="Export format">
@@ -379,6 +382,10 @@
           <dt>Space+drag</dt><dd>pan</dd>
           <dt>Ctrl+wheel</dt><dd>zoom at cursor</dd>
           <dt>Arrows</dt><dd>nudge (Shift = 10)</dd>
+          <dt>Drag (Select)</dt><dd>box-select regions</dd>
+          <dt>Shift+click</dt><dd>add / remove from selection</dd>
+          <dt>Ctrl+A</dt><dd>select all regions</dd>
+          <dt>H</dt><dd>hide / show outlines (or click outside the image)</dd>
           <dt>Del / Esc</dt><dd>delete / deselect</dd>
           <dt>Ctrl+S</dt><dd>save (Shift = all, .zip)</dd>
         </dl>
@@ -430,7 +437,7 @@ const S = {
   hcur: '[]', past: [], future: [],
   tool: 'rect', quick: false, carry: false,
   defaults: { effect: 'pixelate', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0 },
-  stamp: { shape: 'rect', w: 120, h: 120, seed: 1 }, ghost: null, // ghost = live stamp preview, never saved
+  stamp: { shape: 'rect', w: 120, h: 120, seed: 1 }, ghost: null, marquee: null, outlines: true, // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
 };
 let nextId = 1, nextDoc = 1, pasteN = 1;
@@ -444,6 +451,25 @@ const byId = (id) => S.regions.find(r => r.id === id);
 const idxOf = (id) => S.regions.findIndex(r => r.id === id);
 const sel = () => byId(S.selected);
 const doc = () => S.docs[S.cur];
+// Selection: S.multi holds every selected id; S.selected is the primary one
+// (assigning S.selected selects just that region, or nothing).
+let selPrimary = null;
+S.multi = new Set();
+Object.defineProperty(S, 'selected', { get: () => selPrimary, set: (v) => { selPrimary = v ?? null; S.multi = new Set(v == null ? [] : [v]); } });
+function setSel(ids, primary) {
+  ids = [...new Set(ids)].filter(id => byId(id));
+  S.multi = new Set(ids);
+  selPrimary = ids.length ? (ids.includes(primary) ? primary : ids[ids.length - 1]) : null;
+}
+const selRegs = () => S.regions.filter(r => S.multi.has(r.id));
+const single = () => (S.multi.size === 1 ? sel() : null);
+// apply fn to every selected region and redraw; returns how many
+function applySel(fn, filter) {
+  const rs = selRegs().filter(filter || (() => true));
+  rs.forEach(fn);
+  if (rs.length === 1) schedule(rs[0].id); else if (rs.length) schedule();
+  return rs.length;
+}
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -784,11 +810,11 @@ function outlineSvg(r, color, dash, grow = 0) {
 }
 
 function drawOverlay() {
-  if (!S.img) { regionsG.innerHTML = ''; return; }
+  if (!S.img || !S.outlines) { regionsG.innerHTML = ''; return; }
   const k = 1 / S.scale;
   let html = '';
-  for (const r of S.regions) if (r.id !== S.selected) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
-  const s = sel();
+  for (const r of S.regions) if (!S.multi.has(r.id)) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
+  const s = single();
   if (s) {
     if (s.feather > 0) html += outlineSvg(s, '#ff4136', '1 4', s.feather);
     if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="#ff4136" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
@@ -798,7 +824,11 @@ function drawOverlay() {
       const q = handlePos(s, h);
       html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#ff4136" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     }
+  } else if (S.multi.size > 1) {
+    for (const r of selRegs()) html += outlineSvg(r, '#ff4136', '');
   }
+  const mq = S.marquee;
+  if (mq) html += `<rect x="${mq.x}" y="${mq.y}" width="${mq.w}" height="${mq.h}" fill="rgba(0,45,206,.12)" stroke="#002dce" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
   const g = S.ghost;
   if (g) {
     if (g.feather > 0) html += outlineSvg(g, '#ff4136', '1 4', g.feather);
@@ -818,7 +848,7 @@ function commit() {
 }
 function restore(snap) {
   S.regions = JSON.parse(snap);
-  if (!sel()) S.selected = null;
+  setSel([...S.multi], S.selected);
   const d = doc(); if (d) { d.dirty = true; d.saved = false; }
   refreshNow(); updateUI();
 }
@@ -1286,6 +1316,10 @@ function canGrab(s, p) {
   return hitRegion(s, p, 4 / S.scale);
 }
 const startEdit = (r, d) => { drag = { ...d, id: r.id, orig: clone(r) }; };
+// move the whole selection; `collapse` = id to select alone if the press turns out to be a click
+function startMove(r, p, collapse) {
+  startEdit(r, { mode: 'move', start: p, collapse, group: S.multi.size > 1 ? selRegs().map(clone) : null });
+}
 
 stage.addEventListener('pointerdown', (e) => {
   if (!S.img) return;
@@ -1296,6 +1330,7 @@ stage.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   e.preventDefault();
   stage.setPointerCapture(e.pointerId);
+  setOutlines(true, true);
   const p = toImg(e);
 
   if (S.tool === 'stamp') {
@@ -1309,18 +1344,27 @@ stage.addEventListener('pointerdown', (e) => {
   }
 
   if (!S.quick) {
-    const s = sel();
-    if (s) {
-      const h = hitHandle(s, p);
-      if (h) { startEdit(s, { mode: 'resize', handle: h, start: p }); return; }
-      if (canGrab(s, p)) { startEdit(s, { mode: 'move', start: p }); return; }
+    const one = single();
+    if (one) {
+      const h = hitHandle(one, p);
+      if (h) { startEdit(one, { mode: 'resize', handle: h, start: p }); return; }
     }
     if (S.tool === 'select') {
-      for (let i = S.regions.length - 1; i >= 0; i--) {
-        if (hitRegion(S.regions[i], p, 4 / S.scale)) { select(S.regions[i].id); startEdit(S.regions[i], { mode: 'move', start: p }); return; }
+      let hit = null;
+      for (let i = S.regions.length - 1; i >= 0 && !hit; i--) if (hitRegion(S.regions[i], p, 4 / S.scale)) hit = S.regions[i];
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        // Shift/Ctrl+click toggles a region; Shift+drag on empty space adds a marquee to the selection
+        if (hit) { const ids = new Set(S.multi); ids.has(hit.id) ? ids.delete(hit.id) : ids.add(hit.id); setSel([...ids], hit.id); drawOverlay(); updateUI(); }
+        else drag = { mode: 'marquee', start: p, base: [...S.multi] };
+        return;
       }
-      select(null); return;
+      const held = (hit && S.multi.has(hit.id)) ? hit : selRegs().find(r => inBox(r, p));
+      if (held) { startMove(held, p, S.multi.size > 1 ? (hit || held).id : null); return; }
+      if (hit) { select(hit.id); startMove(hit, p, null); return; }
+      setSel([]); drag = { mode: 'marquee', start: p, base: [] };
+      drawOverlay(); updateUI(); return;
     }
+    if (one && canGrab(one, p)) { startMove(one, p, null); return; }
   }
 
   // draw a new region (cache = what's on screen right now)
@@ -1360,6 +1404,14 @@ window.addEventListener('pointermove', (e) => {
     viewport.scrollTop = drag.st - (e.clientY - drag.sy);
     return;
   }
+  if (drag.mode === 'marquee') {
+    const a = drag.start;
+    const mq = S.marquee = { x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) };
+    const inside = S.regions.filter(r => r.x < mq.x + mq.w && r.x + r.w > mq.x && r.y < mq.y + mq.h && r.y + r.h > mq.y).map(r => r.id);
+    setSel([...drag.base, ...inside]);
+    drawOverlay(); updateSelection();
+    return;
+  }
   const r = byId(drag.id); if (!r) return;
 
   if (drag.mode === 'draw') {
@@ -1377,17 +1429,22 @@ window.addEventListener('pointermove', (e) => {
       }
     }
   } else if (drag.mode === 'move') {
-    moveTo(r, drag.orig, p.x - drag.start.x, p.y - drag.start.y);
+    const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    if (Math.hypot(dx, dy) * S.scale > 3) drag.moved = true;
+    if (drag.group) drag.group.forEach(o => { const t = byId(o.id); if (t) moveTo(t, o, dx, dy); });
+    else moveTo(r, drag.orig, dx, dy);
   } else if (drag.mode === 'resize') {
     resizeTo(r, drag.orig, drag.handle, p, e.shiftKey);
   }
-  schedule(r.id);
+  if (drag.group) schedule(); else schedule(r.id);
 });
 
 window.addEventListener('pointerup', (e) => {
   if (!drag) return;
   const d = drag; drag = null;
   if (d.mode === 'pan') { stage.style.cursor = ''; updateHoverCursor(toImg(e)); return; }
+  if (d.mode === 'marquee') { S.marquee = null; drawOverlay(); updateUI(); return; }
+  if (d.mode === 'move' && d.collapse && !d.moved) setSel([d.collapse]);
   const r = byId(d.id);
   if (d.mode === 'draw' && r && r.shape !== 'brush' && (r.w * S.scale < 4 || r.h * S.scale < 4)) {
     // a click, not a drag: discard and treat as "deselect"
@@ -1408,12 +1465,13 @@ const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize'
 function updateHoverCursor(p) {
   if (spaceDown) { stage.style.cursor = 'grab'; return; }
   if (!S.quick && S.tool !== 'stamp') {
-    const s = sel();
+    const s = single();
     if (s) {
       const h = hitHandle(s, p);
       if (h) { stage.style.cursor = CURSORS[h]; return; }
       if (canGrab(s, p)) { stage.style.cursor = 'move'; return; }
     }
+    if (S.tool === 'select' && selRegs().some(r => inBox(r, p))) { stage.style.cursor = 'move'; return; }
     if (S.tool === 'select') { stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default'; return; }
   }
   if (S.tool === 'stamp') { stage.style.cursor = 'crosshair'; return; }
@@ -1452,12 +1510,12 @@ viewport.addEventListener('wheel', (e) => {
       setBrushSize(Math.abs(v - S.defaults.brush) < 1 ? S.defaults.brush + Math.sign(f - 1) : v);
       commitSoon(); return;
     }
-    const r = !S.quick && sel();
-    if (r && inBox(r, toImg(e))) {
-      // wheel over the selected region scales it about its centre (Shift = width, Alt = height)
+    const pw = toImg(e);
+    if (!S.quick && selRegs().some(r => inBox(r, pw))) {
+      // wheel over the selection scales each selected region about its centre (Shift = width, Alt = height)
       e.preventDefault();
-      scaleRegion(r, e.altKey ? 1 : f, e.shiftKey ? 1 : f);
-      schedule(r.id); commitSoon();
+      applySel(r => scaleRegion(r, e.altKey ? 1 : f, e.shiftKey ? 1 : f));
+      commitSoon();
     }
     return;
   }
@@ -1466,21 +1524,47 @@ viewport.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 /* ----------------------------------------------------------- selection */
-function select(id) { S.selected = id; drawOverlay(); updateUI(); }
+function select(id) { S.selected = id; if (id != null) S.outlines = true; drawOverlay(); updateUI(); }
+
+// Outlines off = clean view of the result: no region borders, handles or stamp outline.
+function setOutlines(on, quiet) {
+  if (S.outlines === on) return;
+  S.outlines = on;
+  $('#outBtn').classList.toggle('on', on);
+  drawOverlay();
+  if (!quiet) msg(on ? 'Outlines shown.' : 'Outlines hidden: clean view. Click the image or press H to show them again.');
+}
+// clicking the grey area around the image deselects and gives the clean view
+viewport.addEventListener('pointerdown', (e) => {
+  if (!S.img || e.button !== 0 || stage.contains(e.target)) return;
+  const rc = viewport.getBoundingClientRect();
+  if (e.clientX > rc.left + viewport.clientWidth || e.clientY > rc.top + viewport.clientHeight) return; // scrollbars
+  setSel([]); updateUI(); setOutlines(false);
+});
 
 function deleteRegion(id) {
   S.regions = S.regions.filter(r => r.id !== id);
-  if (S.selected === id) S.selected = null;
+  setSel([...S.multi], S.selected);
   refreshNow(); commit();
+}
+function deleteSelected() {
+  if (!S.multi.size) return;
+  const n = S.multi.size;
+  S.regions = S.regions.filter(r => !S.multi.has(r.id));
+  setSel([]); refreshNow(); commit();
+  if (n > 1) msg(`Deleted ${n} regions.`);
 }
 
 function duplicateSelected() {
-  const r = sel(); if (!r) return;
-  const c = clone(r);
-  c.id = nextId++; c.seed = (Math.random() * 2 ** 31) | 0;
+  const rs = selRegs(); if (!rs.length) return;
   const off = Math.max(8, Math.round(Math.max(S.W, S.H) / 60));
-  moveTo(c, clone(c), off, off);
-  S.regions.push(c); S.selected = c.id;
+  const copies = rs.map(r => {
+    const c = clone(r);
+    c.id = nextId++; c.seed = (Math.random() * 2 ** 31) | 0; delete c.auto;
+    moveTo(c, clone(c), off, off);
+    return c;
+  });
+  S.regions.push(...copies); setSel(copies.map(c => c.id));
   refreshNow(); commit();
 }
 
@@ -1505,13 +1589,12 @@ function scaleRegion(r, fw, fh) {
 
 let nudgeT;
 function nudge(dx, dy) {
-  const r = sel(); if (!r) return;
-  moveTo(r, clone(r), dx, dy);
-  schedule(r.id); clearTimeout(nudgeT); nudgeT = setTimeout(() => { cache = null; commit(); }, 350);
+  if (!applySel(r => moveTo(r, clone(r), dx, dy))) return;
+  clearTimeout(nudgeT); nudgeT = setTimeout(() => { cache = null; commit(); }, 350);
 }
 
 function applyGeom() {
-  const r = sel(); if (!r) return;
+  const r = single(); if (!r) return;
   const x = +$('#gx').value, y = +$('#gy').value, w = Math.max(1, +$('#gw').value), h = Math.max(1, +$('#gh').value);
   if (![x, y, w, h].every(Number.isFinite)) { updateSelection(); return; }
   if (r.shape === 'brush') {
@@ -1540,10 +1623,9 @@ function setQuick(on) {
 
 function setEffect(eff) {
   S.defaults.effect = eff;
-  const r = sel();
-  if (r && r.effect !== eff) {
-    r.effect = eff;
-    if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff];
+  const rs = selRegs().filter(r => r.effect !== eff);
+  if (rs.length) {
+    rs.forEach(r => { r.effect = eff; if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff]; });
     refreshNow(); commit();
   }
   updatePanel(); ghostRefresh();
@@ -1562,7 +1644,7 @@ function updatePanel() {
   $$('#effects button').forEach(b => b.classList.toggle('on', b.dataset.effect === eff));
   $('#quick').checked = S.quick; $('#carry').checked = S.carry;
   const tag = $('#editTag');
-  tag.textContent = r ? `editing #${idxOf(r.id) + 1}` : 'new regions';
+  tag.textContent = S.multi.size > 1 ? `editing ${S.multi.size} regions` : r ? `editing #${idxOf(r.id) + 1}` : 'new regions';
   tag.classList.toggle('hot', !!r);
 
   const meta = EFFECTS[eff];
@@ -1590,15 +1672,15 @@ function updatePanel() {
 }
 
 function updateSelection() {
-  const r = sel();
+  const r = single(), n = S.multi.size;
   const ids = ['gx', 'gy', 'gw', 'gh'], vals = r ? [r.x, r.y, r.w, r.h] : null;
   ids.forEach((id, i) => {
     const el = $('#' + id); el.disabled = !r;
     if (document.activeElement !== el) el.value = r ? Math.round(vals[i]) : '';
   });
-  $('#dupBtn').disabled = $('#delBtn').disabled = !r;
-  $('#selTag').textContent = r ? `#${idxOf(r.id) + 1} ${SHAPE_SHORT[r.shape]}` : 'none';
-  $('#stSel').textContent = r ? `#${idxOf(r.id) + 1} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}` : '--';
+  $('#dupBtn').disabled = $('#delBtn').disabled = !n;
+  $('#selTag').textContent = r ? `#${idxOf(r.id) + 1} ${SHAPE_SHORT[r.shape]}` : n ? `${n} regions` : 'none';
+  $('#stSel').textContent = r ? `#${idxOf(r.id) + 1} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}` : n ? `${n} regions` : '--';
 }
 
 function updateRegions() {
@@ -1610,7 +1692,7 @@ function updateRegions() {
   for (let i = n - 1; i >= 0; i--) {
     const r = S.regions[i];
     const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : Math.round(r.amount);
-    h += `<tr class="row${r.id === S.selected ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="Detected: ${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
+    h += `<tr class="row${S.multi.has(r.id) ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="Detected: ${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
       `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
   }
   $('#regions').innerHTML = h + '</table>';
@@ -1688,19 +1770,18 @@ const finish = () => { cache = null; commit(); updateRegions(); };
 bindPair('amount', (v) => {
   const r = sel(), eff = r ? r.effect : S.defaults.effect;
   S.defaults.amount[eff] = v;
-  if (r) { r.amount = v; schedule(r.id); } else ghostRefresh();
+  if (r) applySel(q => { q.amount = v; }, q => q.effect === eff); else ghostRefresh();
 }, finish);
 
 bindPair('feather', (v) => {
   S.defaults.feather = v;
-  const r = sel(); if (r) { r.feather = v; schedule(r.id); } else ghostRefresh();
+  if (!applySel(r => { r.feather = v; })) ghostRefresh();
 }, finish);
 
 function setBrushSize(v) {
   v = clamp(Math.round(v), 4, 400);
   S.defaults.brush = v;
-  const r = sel();
-  if (r && r.shape === 'brush') { r.size = v; brushBounds(r); schedule(r.id); }
+  applySel(r => { r.size = v; brushBounds(r); }, r => r.shape === 'brush');
   setPair('brush', v); updateCursorCircle();
 }
 bindPair('brush', setBrushSize, finish);
@@ -1711,7 +1792,7 @@ function applyColor(c, final) {
   c = c.toLowerCase();
   S.defaults.color = c;
   const r = sel();
-  if (r) { r.color = c; if (final) { refreshNow(); commit(); } else schedule(r.id); }
+  if (r) { applySel(q => { q.color = c; }); if (final) { refreshNow(); commit(); } }
   updatePanel(); if (final) updateRegions();
   if (!r) ghostRefresh();
 }
@@ -1726,7 +1807,7 @@ $('#colorHex').addEventListener('change', (e) => {
 
 ['gx', 'gy', 'gw', 'gh'].forEach(id => $('#' + id).addEventListener('change', applyGeom));
 $('#dupBtn').addEventListener('click', duplicateSelected);
-$('#delBtn').addEventListener('click', () => S.selected && deleteRegion(S.selected));
+$('#delBtn').addEventListener('click', deleteSelected);
 $('#clearBtn').addEventListener('click', () => { S.regions = []; S.selected = null; refreshNow(); commit(); msg('Regions cleared. Undo restores them.'); });
 
 $('#regions').addEventListener('click', (e) => {
@@ -1738,7 +1819,12 @@ $('#regions').addEventListener('click', (e) => {
     return;
   }
   const tr = e.target.closest('tr.row');
-  if (tr) { if (S.quick) setQuick(false); select(+tr.dataset.id); }
+  if (tr) {
+    if (S.quick) setQuick(false);
+    const id = +tr.dataset.id;
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { const ids = new Set(S.multi); ids.has(id) ? ids.delete(id) : ids.add(id); setSel([...ids], id); setOutlines(true, true); drawOverlay(); updateUI(); }
+    else { setOutlines(true, true); select(id); }
+  }
 });
 
 $('#fileList').addEventListener('click', (e) => {
@@ -1777,6 +1863,7 @@ $('#zoomIn').addEventListener('click', () => zoomStep(1));
 $('#zoomOut').addEventListener('click', () => zoomStep(-1));
 $('#zoomFit').addEventListener('click', fitZoom);
 $('#zoom100').addEventListener('click', () => setScale(1, viewCentre()));
+$('#outBtn').addEventListener('click', () => setOutlines(!S.outlines));
 
 // wheel over any slider or number field adjusts it (Shift = 5x steps)
 const wheelT = new WeakMap();
@@ -1836,6 +1923,7 @@ window.addEventListener('keydown', (e) => {
     else if (lk === 's') { e.preventDefault(); e.shiftKey ? saveAll() : saveCurrent(); }
     else if (lk === 'o') { e.preventDefault(); pick(); }
     else if (lk === 'd') { e.preventDefault(); duplicateSelected(); }
+    else if (lk === 'a') { e.preventDefault(); if (S.quick) setQuick(false); setSel(S.regions.map(r => r.id)); S.outlines = true; $('#outBtn').classList.add('on'); drawOverlay(); updateUI(); msg(`Selected ${S.multi.size} regions.`); }
     else if (k === '0') { e.preventDefault(); fitZoom(); }
     else if (k === '1') { e.preventDefault(); setScale(1, viewCentre()); }
     else if (k === '=' || k === '+') { e.preventDefault(); zoomStep(1); }
@@ -1852,19 +1940,20 @@ window.addEventListener('keydown', (e) => {
   if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
   if (effs[k]) { setEffect(effs[k]); return; }
   if (lk === 'q') { setQuick(!S.quick); return; }
+  if (lk === 'h') { setOutlines(!S.outlines); return; }
   if (lk === 'd') { detectCurrent(); return; }
   if (lk === 'x' && S.tool === 'stamp') { setStampSize(S.stamp.h, S.stamp.w); return; }
   if (lk === 'n' || k === 'PageDown') { e.preventDefault(); go(1); return; }
   if (lk === 'p' || k === 'PageUp') { e.preventDefault(); go(-1); return; }
   if (k === 'Enter' && S.quick) { e.preventDefault(); go(1); return; }
-  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); if (S.selected) deleteRegion(S.selected); return; }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
   if (k === 'Escape') { select(null); return; }
   const later = () => { clearTimeout(keyCommitT); keyCommitT = setTimeout(finish, 350); };
   if (k === '[' || k === ']') { setBrushSize(S.defaults.brush * (k === ']' ? 1.15 : 1 / 1.15)); later(); return; }
   if (k === '{' || k === '}') {
     const r = sel(), cur = r ? (r.feather || 0) : S.defaults.feather;
     const v = clamp(cur + (k === '}' ? 1 : -1) * Math.max(2, Math.round(cur * .2)), 0, 200);
-    S.defaults.feather = v; if (r) { r.feather = v; schedule(r.id); } else ghostRefresh();
+    S.defaults.feather = v; if (!applySel(q => { q.feather = v; })) ghostRefresh();
     setPair('feather', v); later(); return;
   }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
