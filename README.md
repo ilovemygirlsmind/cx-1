@@ -39,7 +39,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 Detect needs the page served over http(s) (GitHub Pages, or `python3 -m http.server` in this folder). Everything else also works by opening `index.html` directly.
 
-It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, expected at `models/320n.onnx`. If that file isn't there, the app offers a **Load model file** button so you can pick it from disk. The engine is [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), vendored in `vendor/ort/`.
+It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, bundled at `models/320n.onnx` (about 12 MB, loaded only when Detect is first used). If that file is missing, the app offers a **Load model file** button so you can pick it from disk. The engine is [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), vendored in `vendor/ort/`.
 
 ## Batch work
 
@@ -81,3 +81,12 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 ## A note on safety
 
 For anything truly sensitive (passwords, ID numbers, faces you need to protect), use a **Bar** or **Static**. They destroy the pixels completely. Light blur or small pixel blocks on text can sometimes be reversed or guessed, so use strong settings when you rely on them.
+
+## Licence
+
+Censoro is released under the [GNU Affero General Public License v3.0](LICENSE).
+
+It bundles two third-party components:
+
+- `models/320n.onnx` from [NudeNet](https://github.com/notAI-tech/NudeNet), AGPL-3.0 (see `models/NOTICE.md`).
+- `vendor/ort/` from [onnxruntime-web](https://github.com/microsoft/onnxruntime), MIT (see `vendor/ort/NOTICE.md`).
