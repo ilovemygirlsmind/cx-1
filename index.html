@@ -2174,15 +2174,31 @@ function coverWhole() {
   if (!S.img) return;
   const cur = wholeRegion();
   if (cur) {
-    S.regions = S.regions.filter(r => !r.whole); setSel([...S.multi], S.selected);
-    refreshNow(); commit(); msg('Whole-image cover off.'); return;
+    // off: regions that were turned into Keep go back to what they were
+    const back = S.prevEffect && S.prevEffect !== 'keep' ? S.prevEffect : cur.effect === 'keep' ? 'blur' : cur.effect;
+    S.regions = S.regions.filter(r => !r.whole);
+    let n = 0;
+    S.regions.forEach(r => {
+      if (r.effect !== 'keep') return;
+      const was = r.was || { effect: back, amount: S.defaults.amount[back] ?? 16 };
+      r.effect = was.effect; r.amount = was.amount; delete r.was; n++;
+    });
+    if (S.defaults.effect === 'keep') S.defaults.effect = back;
+    setSel([...S.multi], S.selected);
+    refreshNow(); commit();
+    msg('Whole-image cover off.' + (n ? ` ${n} Keep region${n === 1 ? '' : 's'} turned back into ${n === 1 ? 'a censoring region' : 'censoring regions'}.` : ''));
+    return;
   }
+  // on: the cover takes the current effect, and every existing region becomes a Keep hole in it
   let eff = S.defaults.effect; if (eff === 'keep') eff = 'blur';
   const r = { id: nextId++, shape: 'rect', effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: 0,
     seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, whole: true, label: 'Whole image', ...effectExtras(eff) };
-  S.regions.unshift(r); S.ghost = null; S.selected = S.quick ? null : r.id;
+  let n = 0;
+  S.regions.forEach(q => { if (q.effect !== 'keep' && q.effect !== 'sticker') { q.was = { effect: q.effect, amount: q.amount }; q.effect = 'keep'; n++; } });
+  S.regions.unshift(r); S.ghost = null; S.selected = null;
+  S.prevEffect = eff; S.defaults.effect = 'keep';      // new regions are Keep holes while the cover is on
   refreshNow(); commit();
-  msg(`Whole-image cover on (${EFFECTS[eff].label}). Change it from the Effect section while its row is selected; use Keep (5) to cut holes in it.`);
+  msg(`Whole-image cover on (${EFFECTS[eff].label}).` + (n ? ` ${n} existing region${n === 1 ? '' : 's'} became Keep.` : '') + ' New regions are Keep holes; click the cover\'s row in the table to restyle it.');
 }
 
 function reorder(id, dir) {
