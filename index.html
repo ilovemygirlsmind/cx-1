@@ -381,7 +381,7 @@ const S = {
   hcur: '[]', past: [], future: [],
   tool: 'rect', quick: false, carry: false,
   defaults: { effect: 'pixelate', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0 },
-  stamp: { shape: 'rect', w: 240, h: 80, seed: 1 }, ghost: null, // ghost = live stamp preview, never saved
+  stamp: { shape: 'rect', w: 120, h: 120, seed: 1 }, ghost: null, // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
 };
 let nextId = 1, nextDoc = 1, pasteN = 1;
@@ -871,7 +871,7 @@ function scaleDefaults() {
   S.defaults.amount.blur = clamp(Math.round(m / 60), 4, 200);
   S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
   S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
-  S.stamp.w = Math.max(8, Math.round(m / 6)); S.stamp.h = Math.max(8, Math.round(m / 18));
+  S.stamp.w = S.stamp.h = Math.max(8, Math.round(m / 10)); // square / circle by default
 }
 
 async function applyRegionsTo(targets) {
