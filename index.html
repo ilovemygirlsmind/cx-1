@@ -4,209 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Censoro</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111214'/%3E%3Crect x='5' y='12' width='22' height='8' rx='1.5' fill='%23ff5a36'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4f3ee'/%3E%3Crect x='4' y='12' width='24' height='8' fill='%230b0b0b'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0e0f11;
-    --panel: #17181b;
-    --panel-2: #1e2024;
-    --line: #2a2d32;
-    --line-2: #383b42;
-    --text: #e9e9ec;
-    --muted: #9a9ca4;
-    --dim: #6b6e76;
-    --accent: #ff5a36;
-    --accent-ink: #1a0c07;
-    --radius: 8px;
-    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light dark;
+    --paper: light-dark(#f4f3ee, #141414);
+    --pane:  light-dark(#fbfaf7, #1b1b1a);
+    --ink:   light-dark(#0b0b0b, #e8e7e1);
+    --mute:  light-dark(#5c5b56, #9a9992);
+    --rule:  light-dark(#0b0b0b, #5a5953);
+    --hair:  light-dark(#c9c7bd, #363633);
+    --field: light-dark(#ffffff, #0e0e0e);
+    --well:  light-dark(#8c8b86, #262625);
+    --hot:   #e8400c;
+    --mono: "Berkeley Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --ch: 22px; /* control height */
   }
-  * { box-sizing: border-box; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark]  { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: var(--bg); color: var(--text); font: 13px/1.4 var(--font);
-    display: grid; grid-template-rows: 48px 1fr; overflow: hidden;
-    -webkit-font-smoothing: antialiased;
+    background: var(--paper); color: var(--ink); font: 12px/1.35 var(--mono);
+    display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
   }
-  button, select, input { font: inherit; color: inherit; }
-  button { cursor: pointer; }
-  svg.i { width: 18px; height: 18px; display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  button, select, input { font: inherit; color: inherit; border-radius: 0; }
+  .hidden { display: none !important; }
+
+  /* ---------- controls ---------- */
+  button {
+    height: var(--ch); padding: 0 7px; border: 1px solid var(--rule); background: var(--pane);
+    display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+  button.on { background: var(--ink); color: var(--paper); }
+  button:disabled { color: var(--mute); border-color: var(--hair); cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--hot); outline-offset: -1px; }
+  select, input[type=number], input[type=text] {
+    height: var(--ch); border: 1px solid var(--rule); background: var(--field); padding: 0 4px;
+  }
+  input[type=number] { text-align: right; -moz-appearance: textfield; appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button { display: none; }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); height: var(--ch); }
+  input[type=checkbox] { accent-color: var(--ink); margin: 0 6px 0 0; }
+  .ro { display: inline-flex; align-items: center; justify-content: center; height: var(--ch); padding: 0 6px; border: 1px solid var(--hair); background: var(--field); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
   /* ---------- top bar ---------- */
-  .topbar {
-    display: flex; align-items: center; gap: 12px; padding: 0 12px;
-    background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0;
-  }
-  .brand { font-weight: 700; font-size: 15px; letter-spacing: .02em; display: flex; align-items: center; gap: 0; white-space: nowrap; }
-  .brand .bar { background: var(--text); color: transparent; border-radius: 2px; margin-left: 1px; transition: color .2s, background .2s; }
-  .brand:hover .bar { background: var(--accent); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 6px; border-bottom: 1px solid var(--rule); background: var(--pane); }
+  .brand { font-weight: 700; letter-spacing: .08em; padding-right: 4px; }
+  .grp { display: flex; align-items: center; }
+  .grp > * + * { margin-left: -1px; }
+  .grp .lbl { color: var(--mute); padding-right: 6px; }
   .grow { flex: 1; }
-  .group { display: flex; align-items: center; gap: 4px; }
-  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
-  .btn {
-    height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-2);
-    background: var(--panel-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    white-space: nowrap; line-height: 1;
-  }
-  .btn:hover:not(:disabled) { border-color: #4a4e57; background: #24272c; }
-  .btn:disabled { opacity: .4; cursor: default; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .btn.primary:hover:not(:disabled) { background: #ff6f50; border-color: #ff6f50; }
-  .btn.icon { width: 32px; padding: 0; }
-  .zoom-label { width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  #zoomLabel { width: 6ch; }
+  #fileLabel { width: 9ch; }
+  #quality { width: 5ch; }
 
   /* ---------- layout ---------- */
-  main { display: grid; grid-template-columns: 52px 1fr 280px; min-height: 0; }
-  .tools {
-    background: var(--panel); border-right: 1px solid var(--line);
-    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
+  main { display: grid; grid-template-columns: 210px 1fr 304px; min-height: 0; }
+  aside { background: var(--pane); overflow-y: auto; min-height: 0; }
+  #filesPane { border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
+  #panel { border-left: 1px solid var(--rule); }
+  h2 {
+    margin: 0; padding: 3px 6px; font: inherit; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid var(--rule); background: var(--paper); display: flex; justify-content: space-between; gap: 8px;
   }
-  .tool {
-    width: 38px; height: 38px; border-radius: 8px; border: 1px solid transparent; background: transparent;
-    display: grid; place-items: center; color: var(--muted); position: relative; padding: 0;
-  }
-  .tool:hover { color: var(--text); background: var(--panel-2); }
-  .tool.active { color: var(--accent-ink); background: var(--accent); }
-  .tool .k { position: absolute; right: 3px; bottom: 1px; font: 600 9px/1 var(--mono); opacity: .55; }
+  h2 span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mute); white-space: nowrap; }
+  h2 span.hot { color: var(--hot); }
+  .sec { border-bottom: 1px solid var(--rule); }
+  .body { padding: 6px; display: grid; gap: 5px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .seg > * + * { margin-left: -1px; }
+  .seg button { padding: 0 2px; }
+  .field { display: grid; grid-template-columns: 9ch 1fr 7ch; align-items: center; gap: 6px; }
+  .field > label, .lab { color: var(--mute); white-space: nowrap; }
+  .field input[type=number] { width: 100%; }
+  .note { color: var(--mute); margin: 0; }
+  .geom { display: grid; grid-template-columns: 2ch 1fr 2ch 1fr; gap: 4px 6px; align-items: center; }
+  .geom input { width: 100%; }
+  .swrow { display: grid; grid-template-columns: 9ch 1fr; gap: 6px; align-items: center; }
+  .sws { display: flex; gap: 0; align-items: center; }
+  .sws > * + * { margin-left: -1px; }
+  .sw { width: var(--ch); padding: 0; }
+  .sw.on { outline: 2px solid var(--hot); outline-offset: -2px; }
+  .sw:hover:not(:disabled) { background: var(--c); }
+  #colorHex { width: 9ch; margin-left: 6px; }
+  #colorPick { width: 28px; height: var(--ch); padding: 0; border: 1px solid var(--rule); background: var(--field); margin-left: -1px; }
+  .chk { display: flex; align-items: center; cursor: pointer; }
 
-  #viewport { position: relative; overflow: auto; background:
-      repeating-conic-gradient(#141518 0 25%, #111215 0 50%) 0 0 / 20px 20px; min-width: 0; min-height: 0; }
-  #stageWrap { min-width: 100%; min-height: 100%; width: max-content; height: max-content; display: grid; place-items: center; padding: 32px; }
-  #stage { position: relative; line-height: 0; box-shadow: 0 10px 40px rgba(0,0,0,.5); touch-action: none; }
-  #stage.hidden { display: none; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0 6px; height: var(--ch); text-align: left; white-space: nowrap; border-bottom: 1px solid var(--hair); font-weight: 400; }
+  th { color: var(--mute); border-bottom-color: var(--rule); }
+  td.n, th.n { text-align: right; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--paper); }
+  tr.row.on td { background: var(--ink); color: var(--paper); }
+  td.act { padding: 0; width: 1%; }
+  td.act div { display: flex; }
+  td.act button { width: var(--ch); padding: 0; border-width: 0 0 0 1px; border-color: var(--hair); }
+  tr.row.on td.act button { background: var(--ink); color: var(--paper); border-color: var(--mute); }
+  tr.row.on td.act button:hover { background: var(--hot); }
+  .empty-row { padding: 4px 6px; color: var(--mute); }
+
+  #fileList { flex: 1; overflow-y: auto; min-height: 40px; }
+  #fileList td.nm { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); padding: 6px; }
+  .foot > * + * { margin-left: -1px; }
+
+  dl.keys { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; }
+  dl.keys dt { white-space: nowrap; }
+  dl.keys dd { margin: 0; color: var(--mute); }
+
+  /* ---------- canvas ---------- */
+  #viewport { position: relative; overflow: auto; background: var(--well); }
+  #stageWrap { min-width: 100%; min-height: 100%; width: max-content; height: max-content; display: grid; place-items: center; padding: 24px; }
+  #stage { position: relative; line-height: 0; outline: 1px solid var(--rule); touch-action: none;
+    background: repeating-conic-gradient(#fff 0 25%, #d9d9d9 0 50%) 0 0 / 16px 16px; }
   #canvas { display: block; }
-  #canvas.pixelated { image-rendering: pixelated; }
+  #canvas.px { image-rendering: pixelated; }
   #overlay { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  #empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; }
+  #empty div { background: var(--pane); border: 1px solid var(--rule); padding: 10px 12px; max-width: 46ch; display: grid; gap: 8px; justify-items: start; }
+  #empty p { margin: 0; }
+  body.dragging #viewport { outline: 3px solid var(--hot); outline-offset: -3px; }
 
-  .empty {
-    position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
-  }
-  .empty.hidden { display: none; }
-  .drop-card {
-    width: min(440px, 100%); border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 36px 28px;
-    text-align: center; background: rgba(23,24,27,.85); backdrop-filter: blur(6px);
-  }
-  .drop-card h1 { margin: 14px 0 6px; font-size: 20px; letter-spacing: -.01em; }
-  .drop-card p { margin: 0 0 20px; color: var(--muted); }
-  .drop-card .glyph { width: 64px; height: 64px; margin: 0 auto; border-radius: 14px; background: var(--panel-2); display: grid; place-items: center; }
-  .drop-card .glyph svg { width: 30px; height: 30px; }
-  .drop-card small { display: block; margin-top: 18px; color: var(--dim); }
-  body.dragging #viewport { outline: 2px dashed var(--accent); outline-offset: -8px; }
+  /* ---------- status ---------- */
+  #status { display: flex; border-top: 1px solid var(--rule); background: var(--pane); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+  #status span { padding: 2px 8px; border-left: 1px solid var(--hair); flex: none; }
+  #status #stMsg { flex: 1; border-left: 0; overflow: hidden; text-overflow: ellipsis; }
+  #status b { font-weight: 400; color: var(--mute); }
 
-  /* ---------- side panel ---------- */
-  .panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
-  .sec { padding: 14px 14px 16px; border-bottom: 1px solid var(--line); }
-  .sec h2 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .sec h2 .tag { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--dim); font-size: 11px; }
-  .sec h2 .tag.on { color: var(--accent); }
-  .effects { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .eff {
-    height: 38px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--panel-2);
-    display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 0 10px; color: var(--muted); min-width: 0;
-  }
-  .eff span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .eff:hover { color: var(--text); border-color: #4a4e57; }
-  .eff.active { border-color: var(--accent); color: var(--text); background: rgba(255,90,54,.1); }
-  .eff.active svg { color: var(--accent); }
-  .row { margin-top: 14px; }
-  .hidden { display: none !important; }
-  .row-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; color: var(--muted); }
-  .row-head b { color: var(--text); font-weight: 500; font-family: var(--mono); font-size: 12px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
-  .swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .sw { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line-2); padding: 0; }
-  .sw.active { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .sw-custom { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line-2); padding: 0; overflow: hidden; position: relative;
-    background: conic-gradient(#ff4d4d, #ffd400, #3ddc84, #36b6ff, #a46bff, #ff4d4d); cursor: pointer; }
-  .sw-custom.active { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .sw-custom input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; opacity: 0; cursor: pointer; }
-  .btn-row { display: flex; gap: 6px; margin-top: 14px; }
-  .btn-row .btn { flex: 1; min-width: 0; }
-  .note { margin: 10px 0 0; color: var(--dim); font-size: 12px; }
-
-  .layers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-  .layer {
-    display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 4px 0 8px; border-radius: 6px;
-    border: 1px solid transparent; cursor: pointer; color: var(--muted);
-  }
-  .layer:hover { background: var(--panel-2); color: var(--text); }
-  .layer.active { border-color: var(--accent); color: var(--text); background: rgba(255,90,54,.08); }
-  .layer .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .layer .del { width: 26px; height: 26px; border: 0; background: transparent; border-radius: 5px; display: grid; place-items: center; color: var(--dim); padding: 0; }
-  .layer .del:hover { color: var(--text); background: #2c2f35; }
-  .layer .del svg { width: 14px; height: 14px; }
-  .layers-empty { color: var(--dim); font-size: 12px; }
-
-  select.inp { width: 100%; height: 32px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); padding: 0 8px; }
-  .kbd { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; color: var(--muted); font-size: 12px; }
-  .kbd kbd { font: 11px/1 var(--mono); color: var(--text); background: var(--panel-2); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 3px 5px; white-space: nowrap; justify-self: start; }
-
-  .toast {
-    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0;
-    background: #2a2c31; color: var(--text); border: 1px solid var(--line-2); padding: 9px 14px; border-radius: 8px;
-    transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10; white-space: nowrap;
-  }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-  @media (max-width: 820px) {
-    body { grid-template-rows: 48px 1fr; }
-    main { grid-template-columns: 1fr; grid-template-rows: 46px 1fr minmax(0, 40vh); }
-    .tools { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 8px; }
-    .panel { border-left: 0; border-top: 1px solid var(--line); }
-    .hide-sm { display: none !important; }
-    .topbar { gap: 8px; padding: 0 8px; }
-    #exportBtn { width: 32px; padding: 0; }
+  @media (pointer: coarse) { :root { --ch: 30px; } }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 1fr minmax(0, 44vh); }
+    #filesPane { display: none; }
+    #panel { border-left: 0; border-top: 1px solid var(--rule); }
+    .brand, .grow, #status .x { display: none; }
   }
 </style>
 </head>
 <body>
 
-<header class="topbar">
-  <div class="brand" title="censoro">cens<span class="bar">oro</span></div>
-  <div class="sep hide-sm"></div>
-  <div class="group">
-    <button class="btn" id="openBtn" title="Open image (Ctrl+O)">
-      <svg class="i" viewBox="0 0 24 24"><path d="M4 20h16M12 15V4M7 9l5-5 5 5"/></svg><span class="hide-sm">Open</span>
-    </button>
-    <button class="btn icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>
-      <svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-    </button>
-    <button class="btn icon" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>
-      <svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
-    </button>
+<header class="bar">
+  <span class="brand">CENSORO</span>
+  <div class="grp">
+    <button id="openBtn" title="Add one or more images to the queue (Ctrl+O)">Open</button>
   </div>
-  <div class="grow"></div>
-  <div class="group">
-    <button class="btn icon" id="zoomOut" title="Zoom out (Ctrl+−)">
-      <svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
-    </button>
-    <span class="zoom-label hide-sm" id="zoomLabel">—</span>
-    <button class="btn icon" id="zoomIn" title="Zoom in (Ctrl+=)">
-      <svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>
-    </button>
-    <button class="btn" id="zoomFit" title="Fit to window (Ctrl+0)">Fit</button>
+  <div class="grp">
+    <button id="prevBtn" title="Previous file (P / PageUp)">Prev</button>
+    <span class="ro" id="fileLabel" title="Current file / files in queue">0/0</span>
+    <button id="nextBtn" title="Next file (N / PageDown; Enter in quick mode)">Next</button>
   </div>
-  <div class="sep hide-sm"></div>
-  <button class="btn primary" id="exportBtn" title="Download (Ctrl+S)" disabled>
-    <svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span class="hide-sm">Export</span>
-  </button>
+  <div class="grp">
+    <button id="undoBtn" title="Ctrl+Z">Undo</button>
+    <button id="redoBtn" title="Ctrl+Shift+Z">Redo</button>
+  </div>
+  <div class="grp">
+    <button id="zoomOut" title="Ctrl+-">-</button>
+    <span class="ro" id="zoomLabel">--</span>
+    <button id="zoomIn" title="Ctrl+=">+</button>
+    <button id="zoomFit" title="Ctrl+0">Fit</button>
+    <button id="zoom100" title="Ctrl+1">1:1</button>
+  </div>
+  <span class="grow"></span>
+  <div class="grp">
+    <select id="format" title="Export format">
+      <option value="image/png">PNG</option>
+      <option value="image/jpeg">JPEG</option>
+      <option value="image/webp">WebP</option>
+    </select>
+    <input type="number" id="quality" class="hidden" min="40" max="100" value="92" title="Quality 40-100">
+  </div>
+  <div class="grp">
+    <button id="copyBtn" title="Copy current image to clipboard">Copy</button>
+    <button id="saveBtn" title="Save current file (Ctrl+S)">Save</button>
+    <button id="saveAllBtn" title="Save every file in the queue as one .zip (Ctrl+Shift+S)">Save all .zip</button>
+  </div>
 </header>
 
 <main>
-  <nav class="tools" aria-label="Tools">
-    <button class="tool" data-tool="select" title="Select / move (V)">
-      <svg class="i" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span class="k">V</span>
-    </button>
-    <button class="tool active" data-tool="rect" title="Rectangle (R)">
-      <svg class="i" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg><span class="k">R</span>
-    </button>
-    <button class="tool" data-tool="ellipse" title="Ellipse (E)">
-      <svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg><span class="k">E</span>
-    </button>
-    <button class="tool" data-tool="brush" title="Brush (B)">
-      <svg class="i" viewBox="0 0 24 24"><path d="M4 17c3-6 5 2 8-3s4-7 8-6"/></svg><span class="k">B</span>
-    </button>
-  </nav>
+  <aside id="filesPane">
+    <h2>Files <span id="fileCount">0</span></h2>
+    <div id="fileList"></div>
+    <div class="foot">
+      <button id="addBtn">Add</button>
+      <button id="clearQueueBtn" title="Remove every file from the queue">Remove all</button>
+    </div>
+  </aside>
 
   <section id="viewport">
     <div id="stageWrap">
@@ -214,102 +198,140 @@
         <canvas id="canvas" width="1" height="1"></canvas>
         <svg id="overlay" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
           <g id="regionsG"></g>
-          <circle id="cursorC" r="0" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>
+          <circle id="cursorC" r="0" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0" style="mix-blend-mode:difference"/>
         </svg>
       </div>
     </div>
-    <div class="empty" id="empty">
-      <div class="drop-card">
-        <div class="glyph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="10" width="12" height="4" fill="currentColor" stroke="none"/></svg></div>
-        <h1>Censor an image</h1>
-        <p>Drop an image here, paste one, or open a file.<br>Then drag over anything you want hidden.</p>
-        <button class="btn primary" id="openBtn2">Open image</button>
-        <small>Everything stays on your device. Nothing is uploaded.</small>
+    <div id="empty">
+      <div>
+        <p><strong>NO IMAGE LOADED</strong></p>
+        <p>Open, drop, or paste (Ctrl+V) one or more images, then drag over what should be hidden.</p>
+        <p>All processing is local. Nothing is uploaded. Exports carry no EXIF/GPS metadata.</p>
+        <button id="openBtn2">Open</button>
       </div>
     </div>
   </section>
 
-  <aside class="panel">
+  <aside id="panel">
     <div class="sec">
-      <h2>Effect <span class="tag" id="editTag">for new regions</span></h2>
-      <div class="effects">
-        <button class="eff" data-effect="blur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="6.5" opacity=".55"/><circle cx="12" cy="12" r="9.5" opacity=".25"/></svg><span>Blur</span></button>
-        <button class="eff active" data-effect="pixelate"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/><rect x="13" y="4" width="7" height="7" opacity=".45"/><rect x="4" y="13" width="7" height="7" opacity=".45"/></svg><span>Pixelate</span></button>
-        <button class="eff" data-effect="bar"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="1" fill="currentColor"/></svg><span>Bar</span></button>
-        <button class="eff" data-effect="noise"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h2M10 5h1M15 5h3M6 9h3M13 9h1M17 9h3M4 13h1M8 13h3M15 13h2M5 17h3M11 17h1M15 17h4"/></svg><span>Static</span></button>
+      <h2>Tool</h2>
+      <div class="body">
+        <div class="seg" id="tools">
+          <button data-tool="select" title="Select / move / resize (V)">Select</button>
+          <button data-tool="rect" title="Rectangle (R)">Rect</button>
+          <button data-tool="ellipse" title="Ellipse (E)">Ellipse</button>
+          <button data-tool="brush" title="Freehand brush (B)">Brush</button>
+        </div>
+        <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select</label>
       </div>
+    </div>
 
-      <div class="row" id="amountRow">
-        <div class="row-head"><span id="amountLabel">Strength</span><b id="amountVal">16 px</b></div>
-        <input type="range" id="amount" min="2" max="200" value="16">
+    <div class="sec">
+      <h2>Effect <span id="editTag">new regions</span></h2>
+      <div class="body">
+        <div class="seg" id="effects">
+          <button data-effect="blur" title="1">Blur</button>
+          <button data-effect="pixelate" title="2">Pixelate</button>
+          <button data-effect="bar" title="3">Bar</button>
+          <button data-effect="noise" title="4">Static</button>
+        </div>
+        <div class="field" id="amountRow">
+          <label for="amountN" id="amountLabel">Amount</label>
+          <input type="range" id="amount" min="2" max="200" value="16" tabindex="-1">
+          <input type="number" id="amountN" min="2" max="200" value="16">
+        </div>
+        <div class="swrow hidden" id="colorRow">
+          <span class="lab">Colour</span>
+          <div class="sws">
+            <button class="sw" data-color="#000000" style="--c:#000;background:#000" title="#000000"></button>
+            <button class="sw" data-color="#ffffff" style="--c:#fff;background:#fff" title="#FFFFFF"></button>
+            <button class="sw" data-color="#808080" style="--c:#808080;background:#808080" title="#808080"></button>
+            <button class="sw" data-color="#e8400c" style="--c:#e8400c;background:#e8400c" title="#E8400C"></button>
+            <button class="sw" data-color="#ffd400" style="--c:#ffd400;background:#ffd400" title="#FFD400"></button>
+            <input type="text" id="colorHex" value="#000000" maxlength="7" spellcheck="false" title="Hex colour">
+            <input type="color" id="colorPick" value="#000000" title="Pick colour">
+          </div>
+        </div>
+        <div class="field">
+          <label for="featherN">Feather</label>
+          <input type="range" id="feather" min="0" max="200" value="0" tabindex="-1">
+          <input type="number" id="featherN" min="0" max="200" value="0">
+        </div>
+        <div class="field hidden" id="brushRow">
+          <label for="brushN">Brush px</label>
+          <input type="range" id="brush" min="4" max="400" value="40" tabindex="-1">
+          <input type="number" id="brushN" min="4" max="400" value="40">
+        </div>
+        <p class="note">Feather softens outward. The drawn area itself stays fully covered.</p>
       </div>
+    </div>
 
-      <div class="row hidden" id="colorRow">
-        <div class="row-head"><span>Colour</span><b id="colorVal">#000000</b></div>
-        <div class="swatches" id="swatches">
-          <button class="sw" data-color="#000000" style="background:#000" title="Black"></button>
-          <button class="sw" data-color="#ffffff" style="background:#fff" title="White"></button>
-          <button class="sw" data-color="#808080" style="background:#808080" title="Grey"></button>
-          <button class="sw" data-color="#ff5a36" style="background:#ff5a36" title="Orange"></button>
-          <button class="sw" data-color="#ffd400" style="background:#ffd400" title="Yellow"></button>
-          <label class="sw-custom" title="Custom colour"><input type="color" id="colorPick" value="#000000"></label>
+    <div class="sec">
+      <h2>Selection <span id="selTag">none</span></h2>
+      <div class="body">
+        <div class="geom">
+          <label class="lab" for="gx">X</label><input type="number" id="gx" disabled>
+          <label class="lab" for="gy">Y</label><input type="number" id="gy" disabled>
+          <label class="lab" for="gw">W</label><input type="number" id="gw" disabled>
+          <label class="lab" for="gh">H</label><input type="number" id="gh" disabled>
+        </div>
+        <div class="seg">
+          <button id="dupBtn" title="Ctrl+D" disabled>Duplicate</button>
+          <button id="delBtn" title="Del" disabled>Delete</button>
         </div>
       </div>
+    </div>
 
-      <div class="row hidden" id="brushRow">
-        <div class="row-head"><span>Brush size</span><b id="brushVal">40 px</b></div>
-        <input type="range" id="brush" min="4" max="400" value="40">
-      </div>
+    <div class="sec">
+      <h2>Regions <span id="regionCount">0</span></h2>
+      <div id="regions"></div>
+      <div class="body"><button id="clearBtn" disabled>Clear all regions</button></div>
+    </div>
 
-      <div class="btn-row hidden" id="selActions">
-        <button class="btn" id="dupBtn" title="Duplicate (Ctrl+D)">Duplicate</button>
-        <button class="btn" id="delBtn" title="Delete (Del)">Delete</button>
+    <div class="sec">
+      <h2>Batch <span id="batchTag">0 files</span></h2>
+      <div class="body">
+        <button id="toAllBtn" disabled title="Replaces the regions in every other file with a copy of these, scaled to each image. Undoable per file.">Apply these regions to all files</button>
+        <button id="toNextBtn" disabled title="Replaces the regions in the next file with a copy of these, then opens it">Apply to next file and open it</button>
+        <label class="chk"><input type="checkbox" id="carry">Carry regions into untouched files on Next</label>
       </div>
     </div>
 
     <div class="sec">
-      <h2>Regions <span class="tag" id="regionCount">0</span></h2>
-      <ul class="layers" id="layers"></ul>
-      <div class="layers-empty" id="layersEmpty">Nothing censored yet.</div>
-      <div class="btn-row hidden" id="clearRow"><button class="btn" id="clearBtn">Clear all</button></div>
-    </div>
-
-    <div class="sec">
-      <h2>Export</h2>
-      <select class="inp" id="format">
-        <option value="image/png">PNG</option>
-        <option value="image/jpeg">JPEG</option>
-        <option value="image/webp">WebP</option>
-      </select>
-      <div class="row hidden" id="qualityRow">
-        <div class="row-head"><span>Quality</span><b id="qualityVal">92</b></div>
-        <input type="range" id="quality" min="40" max="100" value="92">
-      </div>
-      <div class="btn-row">
-        <button class="btn" id="downloadBtn" disabled>Download</button>
-        <button class="btn" id="copyBtn" disabled>Copy</button>
-      </div>
-      <p class="note">Exports at full resolution with metadata (EXIF, GPS) removed.</p>
-    </div>
-
-    <div class="sec hide-sm">
-      <h2>Shortcuts</h2>
-      <div class="kbd">
-        <kbd>V R E B</kbd><span>Select, rect, ellipse, brush</span>
-        <kbd>1 2 3 4</kbd><span>Blur, pixelate, bar, static</span>
-        <kbd>Shift</kbd><span>Square / circle while drawing</span>
-        <kbd>[ ]</kbd><span>Brush size</span>
-        <kbd>Space</kbd><span>Hold and drag to pan</span>
-        <kbd>Ctrl wheel</kbd><span>Zoom</span>
-        <kbd>Arrows</kbd><span>Nudge selection</span>
-        <kbd>Del</kbd><span>Delete selection</span>
+      <h2>Keys</h2>
+      <div class="body">
+        <dl class="keys">
+          <dt>V R E B</dt><dd>select, rect, ellipse, brush</dd>
+          <dt>1 2 3 4</dt><dd>blur, pixelate, bar, static</dd>
+          <dt>Q</dt><dd>quick mode on/off</dd>
+          <dt>N P</dt><dd>next / previous file</dd>
+          <dt>Enter</dt><dd>next file (quick mode)</dd>
+          <dt>Right-click</dt><dd>delete region (quick mode)</dd>
+          <dt>[ ]</dt><dd>brush size</dd>
+          <dt>{ }</dt><dd>feather</dd>
+          <dt>Shift</dt><dd>square / circle; keep ratio</dd>
+          <dt>Alt</dt><dd>draw from centre</dd>
+          <dt>Space+drag</dt><dd>pan</dd>
+          <dt>Ctrl+wheel</dt><dd>zoom at cursor</dd>
+          <dt>Arrows</dt><dd>nudge (Shift = 10)</dd>
+          <dt>Del / Esc</dt><dd>delete / deselect</dd>
+          <dt>Ctrl+S</dt><dd>save (Shift = all, .zip)</dd>
+        </dl>
       </div>
     </div>
   </aside>
 </main>
 
-<input type="file" id="file" accept="image/*" hidden>
-<div class="toast" id="toast"></div>
+<footer id="status">
+  <span id="stMsg">Ready.</span>
+  <span class="x"><b>XY</b> <i id="stXY" style="font-style:normal">--</i></span>
+  <span><b>IMG</b> <i id="stImg" style="font-style:normal">--</i></span>
+  <span class="x"><b>SEL</b> <i id="stSel" style="font-style:normal">--</i></span>
+  <span class="x"><b>HIST</b> <i id="stHist" style="font-style:normal">0/0</i></span>
+  <span class="x">LOCAL ONLY</span>
+</footer>
+
+<input type="file" id="file" accept="image/*" multiple hidden>
 
 <script>
 (() => {
@@ -328,32 +350,35 @@ const viewport = $('#viewport');
 
 /* ------------------------------------------------------------------ state */
 const EFFECTS = {
-  blur:     { label: 'Blur',     amountLabel: 'Radius',     min: 2, max: 200 },
-  pixelate: { label: 'Pixelate', amountLabel: 'Block size', min: 2, max: 200 },
-  bar:      { label: 'Bar' },
-  noise:    { label: 'Static',   amountLabel: 'Grain',      min: 1, max: 60 },
+  blur:     { label: 'Blur',     short: 'BLUR', amountLabel: 'Radius px', min: 2, max: 200 },
+  pixelate: { label: 'Pixelate', short: 'PIXL', amountLabel: 'Block px',  min: 2, max: 200 },
+  bar:      { label: 'Bar',      short: 'BAR' },
+  noise:    { label: 'Static',   short: 'STAT', amountLabel: 'Grain px',  min: 1, max: 60 },
 };
-const SHAPES = { rect: 'Rectangle', ellipse: 'Ellipse', brush: 'Brush' };
+const SHAPE_SHORT = { rect: 'RECT', ellipse: 'ELLP', brush: 'BRSH' };
 
 const S = {
-  img: null,               // canvas holding the original pixels
-  W: 0, H: 0,
-  name: 'image',
-  regions: [],
-  selected: null,
-  tool: 'rect',
-  defaults: { effect: 'pixelate', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40 },
-  scale: 1,
-  cur: '[]', past: [], future: [],
+  docs: [], cur: -1,       // file queue; docs[cur] is on screen
+  img: null, W: 0, H: 0,   // decoded original pixels of the current doc
+  regions: [], selected: null,
+  hcur: '[]', past: [], future: [],
+  tool: 'rect', quick: false, carry: false,
+  defaults: { effect: 'pixelate', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0 },
+  scale: 1, scaledDefaults: false, busy: false,
 };
-let nextId = 1;
+let nextId = 1, nextDoc = 1, pasteN = 1;
 
 /* ----------------------------------------------------------- utilities */
-const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mod = (a, n) => ((a % n) + n) % n;
+const clone = (o) => JSON.parse(JSON.stringify(o));
 const byId = (id) => S.regions.find(r => r.id === id);
 const idxOf = (id) => S.regions.findIndex(r => r.id === id);
+const sel = () => byId(S.selected);
+const doc = () => S.docs[S.cur];
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = (n) => String(n).padStart(2, '0');
 
 function mulberry32(a) {
   return function () {
@@ -369,13 +394,29 @@ const FILTER_OK = (() => {
   catch { return false; }
 })();
 
-let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
-}
+function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- effects */
+// Gaussian-blur a whole canvas; returns a new canvas of the same size.
+function blurCanvas(src, radius) {
+  const w = src.width, h = src.height, out = mk(w, h), oc = out.getContext('2d');
+  if (radius <= 0) { oc.drawImage(src, 0, 0); return out; }
+  if (FILTER_OK) { oc.filter = `blur(${radius}px)`; oc.drawImage(src, 0, 0); oc.filter = 'none'; return out; }
+  // Fallback: repeated down/up-sampling approximates a gaussian.
+  let cur = src;
+  const f = Math.max(1, radius / 1.5);
+  for (let pass = 0; pass < 3; pass++) {
+    const sw = Math.max(1, Math.round(w / f)), sh = Math.max(1, Math.round(h / f));
+    const small = mk(sw, sh), sc = small.getContext('2d');
+    sc.imageSmoothingQuality = 'high'; sc.drawImage(cur, 0, 0, sw, sh);
+    const big = mk(w, h), bc = big.getContext('2d');
+    bc.imageSmoothingQuality = 'high'; bc.drawImage(small, 0, 0, w, h);
+    cur = big;
+  }
+  oc.drawImage(cur, 0, 0);
+  return out;
+}
+
 // Average pixels in blocks aligned to an absolute grid (ox, oy = offset of
 // the data's origin within that grid). Alpha-weighted.
 function pixelateData(img, w, h, block, ox, oy) {
@@ -411,9 +452,10 @@ function fxPixelate(src, bb, block) {
 }
 
 function fxBlur(src, bb, radius) {
+  const W = src.width, H = src.height;
   const pad = Math.ceil(radius * 3) + 2;
   const sx = Math.max(0, bb.x - pad), sy = Math.max(0, bb.y - pad);
-  const ex = Math.min(S.W, bb.x + bb.w + pad), ey = Math.min(S.H, bb.y + bb.h + pad);
+  const ex = Math.min(W, bb.x + bb.w + pad), ey = Math.min(H, bb.y + bb.h + pad);
   const cw = ex - sx, ch = ey - sy;
   const ew = bb.w + pad * 2, eh = bb.h + pad * 2;
   const offX = sx - (bb.x - pad), offY = sy - (bb.y - pad);
@@ -436,27 +478,9 @@ function fxBlur(src, bb, radius) {
     pixelateData(id, ew, eh, block, mod(bb.x - pad, block), mod(bb.y - pad, block));
     ec.putImageData(id, 0, 0);
   }
-
-  const out = mk(bb.w, bb.h), oc = out.getContext('2d');
-  if (FILTER_OK) {
-    const tmp = mk(ew, eh), tc = tmp.getContext('2d');
-    tc.filter = `blur(${radius}px)`;
-    tc.drawImage(ext, 0, 0);
-    oc.drawImage(tmp, pad, pad, bb.w, bb.h, 0, 0, bb.w, bb.h);
-  } else {
-    // Fallback: repeated down/up-sampling approximates a gaussian.
-    let cur = ext;
-    const f = Math.max(1, radius / 1.5);
-    for (let pass = 0; pass < 3; pass++) {
-      const sw = Math.max(1, Math.round(ew / f)), sh = Math.max(1, Math.round(eh / f));
-      const small = mk(sw, sh), sc = small.getContext('2d');
-      sc.imageSmoothingQuality = 'high'; sc.drawImage(cur, 0, 0, sw, sh);
-      const big = mk(ew, eh), bc = big.getContext('2d');
-      bc.imageSmoothingQuality = 'high'; bc.drawImage(small, 0, 0, ew, eh);
-      cur = big;
-    }
-    oc.drawImage(cur, pad, pad, bb.w, bb.h, 0, 0, bb.w, bb.h);
-  }
+  const blurred = blurCanvas(ext, radius);
+  const out = mk(bb.w, bb.h);
+  out.getContext('2d').drawImage(blurred, pad, pad, bb.w, bb.h, 0, 0, bb.w, bb.h);
   return out;
 }
 
@@ -484,9 +508,10 @@ function fxBar(bb, color) {
 }
 
 /* ------------------------------------------------------------ geometry */
-function intBox(r) {
-  const x0 = Math.max(0, Math.floor(r.x)), y0 = Math.max(0, Math.floor(r.y));
-  const x1 = Math.min(S.W, Math.ceil(r.x + r.w)), y1 = Math.min(S.H, Math.ceil(r.y + r.h));
+// Integer pixel box of a region, grown by `pad`, clipped to a W x H image.
+function intBox(r, W, H, pad = 0) {
+  const x0 = Math.max(0, Math.floor(r.x - pad)), y0 = Math.max(0, Math.floor(r.y - pad));
+  const x1 = Math.min(W, Math.ceil(r.x + r.w + pad)), y1 = Math.min(H, Math.ceil(r.y + r.h + pad));
   if (x1 - x0 < 1 || y1 - y0 < 1) return null;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
@@ -498,21 +523,32 @@ function brushBounds(r) {
   r.x = a - h; r.y = b - h; r.w = c - a + r.size; r.h = d - b + r.size;
 }
 
-function tracePath(c, r, dx, dy) {
-  c.beginPath();
+// Paint a region's shape (opaque), offset by dx/dy and grown outward by `grow`.
+function fillShape(c, r, dx, dy, grow) {
+  c.fillStyle = '#000'; c.strokeStyle = '#000';
   if (r.shape === 'ellipse') {
-    c.ellipse(r.x + r.w / 2 + dx, r.y + r.h / 2 + dy, Math.max(.1, r.w / 2), Math.max(.1, r.h / 2), 0, 0, Math.PI * 2);
+    c.beginPath();
+    c.ellipse(r.x + r.w / 2 + dx, r.y + r.h / 2 + dy, Math.max(.1, r.w / 2 + grow), Math.max(.1, r.h / 2 + grow), 0, 0, Math.PI * 2);
+    c.fill();
   } else if (r.shape === 'brush') {
-    const p = r.points;
-    c.moveTo(p[0][0] + dx, p[0][1] + dy);
+    const p = r.points, lw = r.size + grow * 2;
+    if (p.length === 1) { c.beginPath(); c.arc(p[0][0] + dx, p[0][1] + dy, lw / 2, 0, Math.PI * 2); c.fill(); return; }
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = lw;
+    c.beginPath(); c.moveTo(p[0][0] + dx, p[0][1] + dy);
     for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] + dx, p[i][1] + dy);
+    c.stroke();
   } else {
-    c.rect(r.x + dx, r.y + dy, r.w, r.h);
+    c.fillRect(r.x + dx - grow, r.y + dy - grow, r.w + grow * 2, r.h + grow * 2);
   }
 }
 
+// Draw one region's effect onto context c (reads c's current pixels).
+// Feather F extends the effect outward by up to F px with a soft falloff;
+// the drawn shape itself is then stamped at full strength on top.
 function drawRegion(c, r) {
-  const bb = intBox(r);
+  const W = c.canvas.width, H = c.canvas.height;
+  const F = Math.max(0, r.feather || 0);
+  const bb = intBox(r, W, H, F);
   if (!bb) return;
   let e;
   if (r.effect === 'blur') e = fxBlur(c.canvas, bb, r.amount);
@@ -520,15 +556,22 @@ function drawRegion(c, r) {
   else if (r.effect === 'noise') e = fxNoise(bb, r.amount, r.seed);
   else e = fxBar(bb, r.color);
 
-  if (r.shape !== 'rect') {
+  if (F > 0) {
+    // mask is built unclipped so the falloff isn't cut at the image border
+    const ux = Math.floor(r.x - F), uy = Math.floor(r.y - F);
+    const m = mk(Math.ceil(r.x + r.w + F) - ux, Math.ceil(r.y + r.h + F) - uy);
+    fillShape(m.getContext('2d'), r, -ux, -uy, F / 2);
+    const mask = blurCanvas(m, F / 4);
+    const soft = mk(bb.w, bb.h), sc = soft.getContext('2d');
+    sc.drawImage(e, 0, 0);
+    sc.globalCompositeOperation = 'destination-in';
+    sc.drawImage(mask, ux - bb.x, uy - bb.y);
+    c.drawImage(soft, bb.x, bb.y);
+  }
+  if (F > 0 || r.shape !== 'rect') {
     const ec = e.getContext('2d');
     ec.globalCompositeOperation = 'destination-in';
-    if (r.shape === 'brush') {
-      ec.lineCap = 'round'; ec.lineJoin = 'round'; ec.lineWidth = r.size;
-      if (r.points.length === 1) {
-        ec.beginPath(); ec.arc(r.points[0][0] - bb.x, r.points[0][1] - bb.y, r.size / 2, 0, Math.PI * 2); ec.fill();
-      } else { tracePath(ec, r, -bb.x, -bb.y); ec.stroke(); }
-    } else { tracePath(ec, r, -bb.x, -bb.y); ec.fill(); }
+    fillShape(ec, r, -bb.x, -bb.y, 0);
   }
   c.drawImage(e, bb.x, bb.y);
 }
@@ -550,10 +593,7 @@ function hitRegion(r, p, slop = 0) {
   }
   return false;
 }
-
-function inBox(r, p, slop = 0) {
-  return p.x >= r.x - slop && p.x <= r.x + r.w + slop && p.y >= r.y - slop && p.y <= r.y + r.h + slop;
-}
+const inBox = (r, p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 function handlePos(r, h) {
@@ -569,325 +609,6 @@ function hitHandle(r, p) {
   }
   return null;
 }
-
-/* ------------------------------------------------------------ rendering */
-// cache = composite of regions[0 .. index-1], so dragging region `index`
-// only re-renders from there up.
-let cache = null;
-
-function renderAll() {
-  cache = null;
-  if (!S.img) return;
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.clearRect(0, 0, S.W, S.H);
-  ctx.drawImage(S.img, 0, 0);
-  for (const r of S.regions) drawRegion(ctx, r);
-}
-
-function buildCache(index, fromCurrent) {
-  const c = mk(S.W, S.H), cc = c.getContext('2d', { willReadFrequently: true });
-  if (fromCurrent) cc.drawImage(canvas, 0, 0);
-  else {
-    cc.drawImage(S.img, 0, 0);
-    for (let i = 0; i < index; i++) drawRegion(cc, S.regions[i]);
-  }
-  cache = { index, canvas: c };
-}
-
-function renderFrom(index) {
-  if (!cache || cache.index !== index) buildCache(index, false);
-  ctx.clearRect(0, 0, S.W, S.H);
-  ctx.drawImage(cache.canvas, 0, 0);
-  for (let i = index; i < S.regions.length; i++) drawRegion(ctx, S.regions[i]);
-}
-
-let rafPending = null;
-function schedule(fromId) {
-  // fromId: id of the region being edited (fast path) or null (full render)
-  if (rafPending === null) rafPending = fromId === undefined ? null : fromId;
-  else if (rafPending !== fromId) rafPending = 'all';
-  if (schedule.raf) return;
-  schedule.raf = requestAnimationFrame(() => {
-    schedule.raf = 0;
-    const f = rafPending; rafPending = null;
-    const i = (f === null || f === 'all') ? -1 : idxOf(f);
-    if (i < 0) renderAll(); else renderFrom(i);
-    drawOverlay();
-  });
-}
-function refreshNow() { renderAll(); drawOverlay(); }
-
-function drawOverlay() {
-  if (!S.img) return;
-  const k = 1 / S.scale;
-  let html = '';
-  for (const r of S.regions) {
-    const sel = r.id === S.selected;
-    if (sel) continue;
-    html += outlineSvg(r, 'rgba(255,255,255,.55)', '4 4');
-  }
-  const s = byId(S.selected);
-  if (s) {
-    if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="rgba(255,90,54,.5)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
-    html += outlineSvg(s, '#ff5a36', '');
-    const hs = 8 * k;
-    for (const h of HANDLES) {
-      const q = handlePos(s, h);
-      html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#ff5a36" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-    }
-  }
-  regionsG.innerHTML = html;
-}
-
-function outlineSvg(r, color, dash) {
-  const common = `fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${dash ? `stroke-dasharray="${dash}"` : ''}`;
-  if (r.shape === 'ellipse') return `<ellipse cx="${r.x + r.w / 2}" cy="${r.y + r.h / 2}" rx="${Math.abs(r.w / 2)}" ry="${Math.abs(r.h / 2)}" ${common}/>`;
-  if (r.shape === 'brush') return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="${r.size / 2}" ${common}/>`;
-  return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" ${common}/>`;
-}
-
-/* -------------------------------------------------------------- history */
-const serialize = () => JSON.stringify(S.regions);
-function commit() {
-  const snap = serialize();
-  if (snap === S.cur) return;
-  S.past.push(S.cur); S.cur = snap; S.future = [];
-  if (S.past.length > 200) S.past.shift();
-  updateUI();
-}
-function restore(snap) {
-  S.regions = JSON.parse(snap);
-  if (!byId(S.selected)) S.selected = null;
-  refreshNow(); updateUI();
-}
-function undo() { if (!S.past.length) return; S.future.push(S.cur); S.cur = S.past.pop(); restore(S.cur); }
-function redo() { if (!S.future.length) return; S.past.push(S.cur); S.cur = S.future.pop(); restore(S.cur); }
-
-/* ------------------------------------------------------------ image I/O */
-function loadFile(file) {
-  if (!file || !file.type.startsWith('image/')) { toast('That file isn’t an image'); return; }
-  const url = URL.createObjectURL(file);
-  const im = new Image();
-  im.onload = () => {
-    URL.revokeObjectURL(url);
-    setImage(im, im.naturalWidth, im.naturalHeight, file.name || 'image');
-  };
-  im.onerror = () => { URL.revokeObjectURL(url); toast('Couldn’t read that image'); };
-  im.src = url;
-}
-
-function setImage(source, w, h, name) {
-  const c = mk(w, h);
-  c.getContext('2d').drawImage(source, 0, 0, w, h);
-  S.img = c; S.W = w; S.H = h;
-  S.name = (name || 'image').replace(/\.[^.]+$/, '') || 'image';
-  S.regions = []; S.selected = null; S.cur = '[]'; S.past = []; S.future = [];
-  canvas.width = w; canvas.height = h;
-  overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  $('#stage').classList.remove('hidden');
-  $('#empty').classList.add('hidden');
-  fitZoom();
-  refreshNow(); updateUI();
-  syncDefaultsToImage();
-}
-
-// scale default strengths to the image so they look sensible at any size
-function syncDefaultsToImage() {
-  const m = Math.max(S.W, S.H);
-  S.defaults.amount.pixelate = clamp(Math.round(m / 45), 4, 200);
-  S.defaults.amount.blur = clamp(Math.round(m / 60), 4, 200);
-  S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
-  S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
-  updatePanel();
-}
-
-function exportBlob(type, quality) {
-  renderAll(); drawOverlay();
-  let src = canvas;
-  if (type === 'image/jpeg') {
-    src = mk(S.W, S.H);
-    const c = src.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, S.W, S.H); c.drawImage(canvas, 0, 0);
-  }
-  return new Promise((res, rej) => src.toBlob(b => b ? res(b) : rej(new Error('encode failed')), type, quality));
-}
-
-// When hosted as a Claude artifact, saving goes through the host's
-// downloads capability; everywhere else a plain <a download> is used.
-let hostDownloads = null;
-if (window.claude && typeof window.claude.use === 'function') {
-  window.claude.use('downloads').then(d => { hostDownloads = d; }).catch(() => {});
-}
-
-async function download() {
-  if (!S.img) return;
-  const type = $('#format').value, q = +$('#quality').value / 100;
-  try {
-    const blob = await exportBlob(type, q);
-    const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
-    if (hostDownloads) {
-      const filename = `${S.name}-censored.${ext}`;
-      try { await hostDownloads.save({ filename, data: blob }); toast(`Saved ${filename}`); }
-      catch (err) { toast(err && err.code === 'declined' ? 'Save cancelled' : 'Couldn’t save here, try Copy'); }
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${S.name}-censored.${ext}`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(`Saved ${a.download}`);
-  } catch { toast('Export failed'); }
-}
-
-async function copyImage() {
-  if (!S.img) return;
-  try {
-    if (!navigator.clipboard || !window.ClipboardItem) throw 0;
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportBlob('image/png') })]);
-    toast('Copied to clipboard');
-  } catch { toast('Clipboard isn’t available here — use Download'); }
-}
-
-/* ----------------------------------------------------------------- zoom */
-function setScale(s, anchor) {
-  if (!S.img) return;
-  s = clamp(s, 0.02, 32);
-  let before;
-  if (anchor) {
-    const rc = canvas.getBoundingClientRect();
-    before = { ix: (anchor.x - rc.left) / rc.width * S.W, iy: (anchor.y - rc.top) / rc.height * S.H };
-  }
-  S.scale = s;
-  const w = Math.round(S.W * s) + 'px', h = Math.round(S.H * s) + 'px';
-  canvas.style.width = w; canvas.style.height = h;
-  overlay.style.width = w; overlay.style.height = h;
-  canvas.classList.toggle('pixelated', s >= 2);
-  $('#zoomLabel').textContent = (s >= 10 ? Math.round(s * 100) : +(s * 100).toFixed(s < .1 ? 1 : 0)) + '%';
-  if (anchor) {
-    const rc = canvas.getBoundingClientRect();
-    const nx = rc.left + before.ix / S.W * rc.width, ny = rc.top + before.iy / S.H * rc.height;
-    viewport.scrollLeft += nx - anchor.x; viewport.scrollTop += ny - anchor.y;
-  }
-  drawOverlay(); updateCursorCircle();
-}
-function fitZoom() {
-  const vw = viewport.clientWidth - 64, vh = viewport.clientHeight - 64;
-  setScale(Math.min(vw / S.W, vh / S.H, 1));
-}
-function zoomStep(dir, anchor) {
-  const steps = [.02, .05, .1, .15, .25, .33, .5, .67, .75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
-  const s = S.scale;
-  const next = dir > 0 ? steps.find(v => v > s + 1e-6) : [...steps].reverse().find(v => v < s - 1e-6);
-  const rc = viewport.getBoundingClientRect();
-  setScale(next ?? s, anchor || { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 });
-}
-
-/* ------------------------------------------------------------- pointer */
-function toImg(e) {
-  const rc = canvas.getBoundingClientRect();
-  return { x: (e.clientX - rc.left) / rc.width * S.W, y: (e.clientY - rc.top) / rc.height * S.H };
-}
-
-let drag = null;
-let spaceDown = false;
-let lastPointer = null;
-
-function newRegion(shape, p) {
-  const eff = S.defaults.effect;
-  const r = {
-    id: nextId++, shape, effect: eff,
-    amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color,
-    seed: (Math.random() * 2 ** 31) | 0,
-    x: p.x, y: p.y, w: 0, h: 0,
-  };
-  if (shape === 'brush') { r.size = S.defaults.brush; r.points = [[p.x, p.y]]; brushBounds(r); }
-  return r;
-}
-
-stage.addEventListener('pointerdown', (e) => {
-  if (!S.img) return;
-  if (e.button === 1 || (e.button === 0 && spaceDown)) {
-    drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, sl: viewport.scrollLeft, st: viewport.scrollTop };
-    stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; e.preventDefault(); return;
-  }
-  if (e.button !== 0) return;
-  e.preventDefault();
-  stage.setPointerCapture(e.pointerId);
-  const p = toImg(e);
-  const sel = byId(S.selected);
-
-  if (sel) {
-    const h = hitHandle(sel, p);
-    if (h) { startEdit(sel, { mode: 'resize', handle: h, start: p }); return; }
-    if (canGrab(sel, p)) { startEdit(sel, { mode: 'move', start: p }); return; }
-  }
-
-  if (S.tool === 'select') {
-    for (let i = S.regions.length - 1; i >= 0; i--) {
-      if (hitRegion(S.regions[i], p, 4 / S.scale)) { select(S.regions[i].id); startEdit(S.regions[i], { mode: 'move', start: p }); return; }
-    }
-    select(null); return;
-  }
-
-  // draw a new region (cache = what's on screen right now)
-  renderAll();
-  buildCache(S.regions.length, true);
-  const r = newRegion(S.tool, p);
-  S.regions.push(r);
-  S.selected = r.id;
-  drag = { mode: 'draw', id: r.id, start: p, last: p };
-  schedule(r.id); updateUI();
-});
-
-// grab the selection to move it: anywhere in its box with the select tool,
-// on the shape itself with rect/ellipse, never with the brush (keep painting)
-function canGrab(sel, p) {
-  if (S.tool === 'select') return inBox(sel, p);
-  if (S.tool === 'brush') return false;
-  return hitRegion(sel, p, 4 / S.scale);
-}
-
-function startEdit(r, d) {
-  drag = { ...d, id: r.id, orig: JSON.parse(JSON.stringify(r)) };
-}
-
-window.addEventListener('pointermove', (e) => {
-  lastPointer = e;
-  if (!S.img) return;
-  const p = toImg(e);
-  if (!drag) updateHoverCursor(p);
-  updateCursorCircle(p);
-  if (!drag) return;
-
-  if (drag.mode === 'pan') {
-    viewport.scrollLeft = drag.sl - (e.clientX - drag.sx);
-    viewport.scrollTop = drag.st - (e.clientY - drag.sy);
-    return;
-  }
-  const r = byId(drag.id); if (!r) return;
-
-  if (drag.mode === 'draw') {
-    if (r.shape === 'brush') {
-      const last = r.points[r.points.length - 1];
-      if (Math.hypot(p.x - last[0], p.y - last[1]) >= Math.max(1, r.size / 10)) { r.points.push([p.x, p.y]); brushBounds(r); }
-    } else {
-      let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
-      if (e.shiftKey) { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; }
-      if (e.altKey) {
-        r.x = drag.start.x - Math.abs(dx); r.y = drag.start.y - Math.abs(dy); r.w = Math.abs(dx) * 2; r.h = Math.abs(dy) * 2;
-      } else {
-        r.x = Math.min(drag.start.x, drag.start.x + dx); r.y = Math.min(drag.start.y, drag.start.y + dy);
-        r.w = Math.abs(dx); r.h = Math.abs(dy);
-      }
-    }
-  } else if (drag.mode === 'move') {
-    const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
-    moveTo(r, drag.orig, dx, dy);
-  } else if (drag.mode === 'resize') {
-    resizeTo(r, drag.orig, drag.handle, p, e.shiftKey);
-  }
-  schedule(r.id);
-});
 
 function moveTo(r, o, dx, dy) {
   r.x = o.x + dx; r.y = o.y + dy;
@@ -922,6 +643,493 @@ function resizeTo(r, o, h, p, keepRatio) {
   } else { r.x = nx; r.y = ny; r.w = nw; r.h = nh; }
 }
 
+// Copy regions from an image of size (fw,fh) onto one of size (tw,th).
+function scaleRegions(regs, fw, fh, tw, th) {
+  const kx = fw ? tw / fw : 1, ky = fh ? th / fh : 1, k = (kx + ky) / 2;
+  return regs.map(src => {
+    const r = clone(src);
+    r.id = nextId++; r.seed = (Math.random() * 2 ** 31) | 0;
+    if (kx !== 1 || ky !== 1) {
+      r.x *= kx; r.y *= ky; r.w *= kx; r.h *= ky;
+      r.feather = Math.round((r.feather || 0) * k);
+      if (EFFECTS[r.effect].min) r.amount = clamp(Math.round(r.amount * k), EFFECTS[r.effect].min, EFFECTS[r.effect].max);
+      if (r.shape === 'brush') { r.size = Math.max(1, r.size * k); r.points = r.points.map(([x, y]) => [x * kx, y * ky]); brushBounds(r); }
+    }
+    return r;
+  });
+}
+
+/* ------------------------------------------------------------ rendering */
+// cache = composite of regions[0 .. index-1], so dragging region `index`
+// only re-renders from there up.
+let cache = null;
+
+function composite(c, src, regs) {
+  c.globalCompositeOperation = 'source-over';
+  c.drawImage(src, 0, 0);
+  for (const r of regs) drawRegion(c, r);
+}
+
+function renderAll() {
+  cache = null;
+  if (!S.img) return;
+  ctx.clearRect(0, 0, S.W, S.H);
+  composite(ctx, S.img, S.regions);
+}
+
+function buildCache(index, fromCurrent) {
+  const c = mk(S.W, S.H), cc = c.getContext('2d', { willReadFrequently: true });
+  if (fromCurrent) cc.drawImage(canvas, 0, 0);
+  else composite(cc, S.img, S.regions.slice(0, index));
+  cache = { index, canvas: c };
+}
+
+function renderFrom(index) {
+  if (!cache || cache.index !== index) buildCache(index, false);
+  ctx.clearRect(0, 0, S.W, S.H);
+  ctx.drawImage(cache.canvas, 0, 0);
+  for (let i = index; i < S.regions.length; i++) drawRegion(ctx, S.regions[i]);
+}
+
+let rafPending = null, rafId = 0;
+function schedule(fromId) {
+  if (rafPending === null) rafPending = fromId === undefined ? 'all' : fromId;
+  else if (rafPending !== fromId) rafPending = 'all';
+  if (rafId) return;
+  rafId = requestAnimationFrame(() => {
+    rafId = 0;
+    const f = rafPending; rafPending = null;
+    const i = f === 'all' ? -1 : idxOf(f);
+    if (i < 0) renderAll(); else renderFrom(i);
+    drawOverlay(); updateSelection();
+  });
+}
+function refreshNow() { renderAll(); drawOverlay(); }
+
+function outlineSvg(r, color, dash, grow = 0) {
+  const common = `fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${dash ? `stroke-dasharray="${dash}"` : ''}`;
+  const x = r.x - grow, y = r.y - grow, w = r.w + grow * 2, h = r.h + grow * 2;
+  if (r.shape === 'ellipse') return `<ellipse cx="${x + w / 2}" cy="${y + h / 2}" rx="${w / 2}" ry="${h / 2}" ${common}/>`;
+  if (r.shape === 'brush') return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r.size / 2 + grow}" ${common}/>`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
+}
+
+function drawOverlay() {
+  if (!S.img) { regionsG.innerHTML = ''; return; }
+  const k = 1 / S.scale;
+  let html = '';
+  for (const r of S.regions) if (r.id !== S.selected) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
+  const s = sel();
+  if (s) {
+    if (s.feather > 0) html += outlineSvg(s, '#e8400c', '1 4', s.feather);
+    if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="#e8400c" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    html += outlineSvg(s, '#e8400c', '');
+    const hs = 8 * k;
+    for (const h of HANDLES) {
+      const q = handlePos(s, h);
+      html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#e8400c" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    }
+  }
+  regionsG.innerHTML = html;
+}
+
+/* -------------------------------------------------------------- history */
+function commit() {
+  const snap = JSON.stringify(S.regions);
+  if (snap === S.hcur) return;
+  S.past.push(S.hcur); S.hcur = snap; S.future = [];
+  if (S.past.length > 200) S.past.shift();
+  const d = doc(); if (d) { d.dirty = true; d.saved = false; }
+  updateUI();
+}
+function restore(snap) {
+  S.regions = JSON.parse(snap);
+  if (!sel()) S.selected = null;
+  const d = doc(); if (d) { d.dirty = true; d.saved = false; }
+  refreshNow(); updateUI();
+}
+function undo() { if (!S.past.length) return; S.future.push(S.hcur); S.hcur = S.past.pop(); restore(S.hcur); }
+function redo() { if (!S.future.length) return; S.past.push(S.hcur); S.hcur = S.future.pop(); restore(S.hcur); }
+
+/* ---------------------------------------------------------- file queue */
+function decode(d) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(d.file);
+    const im = new Image();
+    im.onload = () => {
+      const c = mk(im.naturalWidth, im.naturalHeight);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      d.W = c.width; d.H = c.height;
+      res(c);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    im.src = url;
+  });
+}
+
+function stash() {
+  const d = doc(); if (!d) return;
+  d.regions = S.regions; d.hcur = S.hcur; d.past = S.past; d.future = S.future;
+}
+
+function addFiles(files) {
+  const imgs = [...files].filter(f => f && f.type.startsWith('image/'));
+  if (!imgs.length) { msg('No image files in that selection.'); return; }
+  const first = S.docs.length;
+  for (const f of imgs) {
+    const name = (f.name || `pasted-${pasteN++}`).replace(/\.[^.]+$/, '') || 'image';
+    S.docs.push({ id: nextDoc++, file: f, name, W: 0, H: 0, regions: [], hcur: '[]', past: [], future: [], dirty: false, saved: false });
+  }
+  msg(`Added ${imgs.length} file${imgs.length > 1 ? 's' : ''}. Queue: ${S.docs.length}.`);
+  if (S.cur < 0 || imgs.length === 1) openDoc(first); else updateUI();
+}
+
+let openTok = 0;
+async function openDoc(i, opts = {}) {
+  const d = S.docs[i]; if (!d) return;
+  const tok = ++openTok;
+  let c;
+  try { c = await decode(d); }
+  catch { d.bad = true; msg(`Could not read ${d.name}.`); updateUI(); return; }
+  if (tok !== openTok) return;
+  const prev = doc();
+  stash();
+  S.cur = S.docs.indexOf(d); S.img = c; S.W = c.width; S.H = c.height;
+  S.regions = d.regions; S.hcur = d.hcur; S.past = d.past; S.future = d.future; S.selected = null;
+  canvas.width = S.W; canvas.height = S.H;
+  overlay.setAttribute('viewBox', `0 0 ${S.W} ${S.H}`);
+  stage.classList.remove('hidden'); $('#empty').classList.add('hidden');
+  if (!S.scaledDefaults) { S.scaledDefaults = true; scaleDefaults(); }
+  let note = '';
+  if (opts.carry && prev && prev !== d && !d.regions.length && !d.past.length && prev.regions.length) {
+    S.regions = scaleRegions(prev.regions, prev.W, prev.H, d.W, d.H);
+    note = ` Carried ${S.regions.length} region${S.regions.length > 1 ? 's' : ''} from ${prev.name}.`;
+  }
+  fitZoom(); refreshNow();
+  if (note) commit();
+  updateUI();
+  msg(`Opened ${d.name} (${S.W}x${S.H}).${note}`);
+}
+
+function go(delta) {
+  if (!S.docs.length) return;
+  const i = clamp(S.cur + delta, 0, S.docs.length - 1);
+  if (i === S.cur) { msg(delta > 0 ? 'Last file in queue.' : 'First file in queue.'); return; }
+  openDoc(i, { carry: S.carry && delta > 0 });
+}
+
+function closeAll() {
+  openTok++;
+  S.docs = []; S.cur = -1; S.img = null; S.W = S.H = 0;
+  S.regions = []; S.selected = null; S.hcur = '[]'; S.past = []; S.future = [];
+  stage.classList.add('hidden'); $('#empty').classList.remove('hidden');
+  $('#zoomLabel').textContent = '--';
+  drawOverlay(); updateUI(); msg('Queue cleared.');
+}
+
+function removeDoc(i) {
+  const d = S.docs[i]; if (!d) return;
+  if (S.docs.length === 1) { closeAll(); return; }
+  const wasCur = i === S.cur;
+  if (wasCur) stash();
+  S.docs.splice(i, 1);
+  if (wasCur) { S.cur = -1; openDoc(Math.min(i, S.docs.length - 1)); }
+  else { if (i < S.cur) S.cur--; updateUI(); }
+  msg(`Removed ${d.name}.`);
+}
+
+// scale default strengths to the first image so they look sensible at any size
+function scaleDefaults() {
+  const m = Math.max(S.W, S.H);
+  S.defaults.amount.pixelate = clamp(Math.round(m / 45), 4, 200);
+  S.defaults.amount.blur = clamp(Math.round(m / 60), 4, 200);
+  S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
+  S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
+}
+
+async function applyRegionsTo(targets) {
+  const from = doc(); if (!from || !S.regions.length) return 0;
+  stash();
+  let n = 0;
+  for (const d of targets) {
+    if (d === from) continue;
+    if (!d.W) { try { await decode(d); } catch { d.bad = true; continue; } }
+    d.past.push(d.hcur);
+    d.regions = scaleRegions(from.regions, from.W, from.H, d.W, d.H);
+    d.hcur = JSON.stringify(d.regions); d.future = [];
+    d.dirty = true; d.saved = false; n++;
+  }
+  updateUI();
+  return n;
+}
+
+/* --------------------------------------------------------------- export */
+// When hosted as a Claude artifact, saving goes through the host's
+// downloads capability; everywhere else a plain <a download> is used.
+let hostDownloads = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(d => { hostDownloads = d; }).catch(() => {});
+}
+
+async function saveBlob(blob, filename) {
+  if (hostDownloads) {
+    try { await hostDownloads.save({ filename, data: blob }); return true; }
+    catch (err) { msg(err && err.code === 'declined' ? 'Save cancelled.' : 'Save is not available in this view. Use Copy.'); return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return true;
+}
+
+const fmt = () => { const type = $('#format').value; return { type, q: clamp(+$('#quality').value || 92, 40, 100) / 100, ext: type === 'image/jpeg' ? 'jpg' : type.split('/')[1] }; };
+
+async function renderBlob(d, type, q) {
+  const isCur = d === doc();
+  const src = isCur ? S.img : await decode(d);
+  const c = mk(src.width, src.height), cc = c.getContext('2d', { willReadFrequently: true });
+  if (type === 'image/jpeg') { cc.fillStyle = '#fff'; cc.fillRect(0, 0, c.width, c.height); }
+  composite(cc, src, isCur ? S.regions : d.regions);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), type, q));
+}
+
+async function saveCurrent() {
+  const d = doc(); if (!d || S.busy) return;
+  S.busy = true;
+  try {
+    const { type, q, ext } = fmt();
+    const name = `${d.name}-censored.${ext}`;
+    const blob = await renderBlob(d, type, q);
+    if (await saveBlob(blob, name)) { d.saved = true; msg(`Saved ${name} (${(blob.size / 1024).toFixed(0)} KB, ${S.regions.length} regions).`); }
+  } catch { msg('Export failed.'); }
+  S.busy = false; updateUI();
+}
+
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+// Minimal store-only ZIP (the images are already compressed).
+function makeZip(entries) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  const now = new Date();
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let off = 0;
+  for (const { name, data } of entries) {
+    const nb = enc.encode(name), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nb, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true);
+    ch.setUint32(42, off, true);
+    central.push(ch.buffer, nb);
+    off += 30 + nb.length + data.length;
+  }
+  const csize = central.reduce((n, b) => n + b.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+
+async function saveAll() {
+  if (!S.docs.length || S.busy) return;
+  if (S.docs.length === 1) return saveCurrent();
+  S.busy = true; updateUI(); stash();
+  const { type, q, ext } = fmt();
+  const entries = [], used = new Set();
+  let failed = 0, bare = 0;
+  for (let i = 0; i < S.docs.length; i++) {
+    const d = S.docs[i];
+    msg(`Rendering ${i + 1}/${S.docs.length}: ${d.name}`);
+    await new Promise(r => setTimeout(r));
+    try {
+      const blob = await renderBlob(d, type, q);
+      let name = `${d.name}-censored.${ext}`;
+      for (let k = 2; used.has(name.toLowerCase()); k++) name = `${d.name}-censored-${k}.${ext}`;
+      used.add(name.toLowerCase());
+      entries.push({ name, data: new Uint8Array(await blob.arrayBuffer()), d });
+      if (!(d === doc() ? S.regions : d.regions).length) bare++;
+    } catch { failed++; }
+  }
+  if (!entries.length) { msg('Nothing could be exported.'); S.busy = false; updateUI(); return; }
+  const t = new Date();
+  const zipName = `censoro-${t.getFullYear()}${pad2(t.getMonth() + 1)}${pad2(t.getDate())}-${pad2(t.getHours())}${pad2(t.getMinutes())}.zip`;
+  const zip = makeZip(entries);
+  if (await saveBlob(zip, zipName)) {
+    entries.forEach(e => { e.d.saved = true; });
+    msg(`Saved ${zipName}: ${entries.length} files, ${(zip.size / 1048576).toFixed(1)} MB` + (bare ? `, ${bare} with no regions` : '') + (failed ? `, ${failed} FAILED` : '') + '.');
+  }
+  S.busy = false; updateUI();
+}
+
+async function copyImage() {
+  const d = doc(); if (!d) return;
+  try {
+    if (!navigator.clipboard || !window.ClipboardItem) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderBlob(d, 'image/png') })]);
+    msg('Copied PNG to clipboard.');
+  } catch { msg('Clipboard is not available here. Use Save.'); }
+}
+
+/* ----------------------------------------------------------------- zoom */
+function setScale(s, anchor) {
+  if (!S.img) return;
+  s = clamp(s, 0.02, 32);
+  let before;
+  if (anchor) {
+    const rc = canvas.getBoundingClientRect();
+    before = { ix: (anchor.x - rc.left) / rc.width * S.W, iy: (anchor.y - rc.top) / rc.height * S.H };
+  }
+  S.scale = s;
+  const w = Math.round(S.W * s) + 'px', h = Math.round(S.H * s) + 'px';
+  canvas.style.width = w; canvas.style.height = h;
+  overlay.style.width = w; overlay.style.height = h;
+  canvas.classList.toggle('px', s >= 2);
+  $('#zoomLabel').textContent = (s < .1 ? (s * 100).toFixed(1) : Math.round(s * 100)) + '%';
+  if (anchor) {
+    const rc = canvas.getBoundingClientRect();
+    const nx = rc.left + before.ix / S.W * rc.width, ny = rc.top + before.iy / S.H * rc.height;
+    viewport.scrollLeft += nx - anchor.x; viewport.scrollTop += ny - anchor.y;
+  }
+  drawOverlay(); updateCursorCircle();
+}
+const viewCentre = () => { const rc = viewport.getBoundingClientRect(); return { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 }; };
+function fitZoom() {
+  if (!S.img) return;
+  setScale(Math.min((viewport.clientWidth - 48) / S.W, (viewport.clientHeight - 48) / S.H, 1));
+}
+function zoomStep(dir) {
+  const steps = [.02, .05, .1, .15, .25, .33, .5, .67, .75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+  const s = S.scale;
+  const next = dir > 0 ? steps.find(v => v > s + 1e-6) : [...steps].reverse().find(v => v < s - 1e-6);
+  setScale(next ?? s, viewCentre());
+}
+
+/* ------------------------------------------------------------- pointer */
+function toImg(e) {
+  const rc = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rc.left) / rc.width * S.W, y: (e.clientY - rc.top) / rc.height * S.H };
+}
+
+let drag = null, spaceDown = false, lastPointer = null;
+
+function newRegion(shape, p) {
+  const eff = S.defaults.effect;
+  const r = {
+    id: nextId++, shape, effect: eff,
+    amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: S.defaults.feather,
+    seed: (Math.random() * 2 ** 31) | 0,
+    x: p.x, y: p.y, w: 0, h: 0,
+  };
+  if (shape === 'brush') { r.size = S.defaults.brush; r.points = [[p.x, p.y]]; brushBounds(r); }
+  return r;
+}
+
+const drawTool = () => S.tool === 'select' ? 'rect' : S.tool;
+
+// grab the selection to move it: anywhere in its box with the select tool,
+// on the shape itself with rect/ellipse, never with the brush (keep painting)
+function canGrab(s, p) {
+  if (S.tool === 'select') return inBox(s, p);
+  if (S.tool === 'brush') return false;
+  return hitRegion(s, p, 4 / S.scale);
+}
+const startEdit = (r, d) => { drag = { ...d, id: r.id, orig: clone(r) }; };
+
+stage.addEventListener('pointerdown', (e) => {
+  if (!S.img) return;
+  if (e.button === 1 || (e.button === 0 && spaceDown)) {
+    drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, sl: viewport.scrollLeft, st: viewport.scrollTop };
+    stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; e.preventDefault(); return;
+  }
+  if (e.button !== 0) return;
+  e.preventDefault();
+  stage.setPointerCapture(e.pointerId);
+  const p = toImg(e);
+
+  if (!S.quick) {
+    const s = sel();
+    if (s) {
+      const h = hitHandle(s, p);
+      if (h) { startEdit(s, { mode: 'resize', handle: h, start: p }); return; }
+      if (canGrab(s, p)) { startEdit(s, { mode: 'move', start: p }); return; }
+    }
+    if (S.tool === 'select') {
+      for (let i = S.regions.length - 1; i >= 0; i--) {
+        if (hitRegion(S.regions[i], p, 4 / S.scale)) { select(S.regions[i].id); startEdit(S.regions[i], { mode: 'move', start: p }); return; }
+      }
+      select(null); return;
+    }
+  }
+
+  // draw a new region (cache = what's on screen right now)
+  renderAll();
+  buildCache(S.regions.length, true);
+  const r = newRegion(drawTool(), p);
+  S.regions.push(r);
+  S.selected = r.id;
+  drag = { mode: 'draw', id: r.id, start: p };
+  schedule(r.id); updateUI();
+});
+
+stage.addEventListener('contextmenu', (e) => {
+  if (!S.quick || !S.img) return;
+  e.preventDefault();
+  const p = toImg(e);
+  for (let i = S.regions.length - 1; i >= 0; i--) {
+    if (hitRegion(S.regions[i], p, 4 / S.scale)) {
+      S.regions.splice(i, 1); S.selected = null; refreshNow(); commit(); msg('Region deleted.'); return;
+    }
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  lastPointer = e;
+  if (!S.img) return;
+  const p = toImg(e);
+  const inside = p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H;
+  $('#stXY').textContent = inside ? `${Math.round(p.x)},${Math.round(p.y)}` : '--';
+  if (!drag) updateHoverCursor(p);
+  updateCursorCircle(p);
+  if (!drag) return;
+
+  if (drag.mode === 'pan') {
+    viewport.scrollLeft = drag.sl - (e.clientX - drag.sx);
+    viewport.scrollTop = drag.st - (e.clientY - drag.sy);
+    return;
+  }
+  const r = byId(drag.id); if (!r) return;
+
+  if (drag.mode === 'draw') {
+    if (r.shape === 'brush') {
+      const last = r.points[r.points.length - 1];
+      if (Math.hypot(p.x - last[0], p.y - last[1]) >= Math.max(1, r.size / 10)) { r.points.push([p.x, p.y]); brushBounds(r); }
+    } else {
+      let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      if (e.shiftKey) { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; }
+      if (e.altKey) {
+        r.x = drag.start.x - Math.abs(dx); r.y = drag.start.y - Math.abs(dy); r.w = Math.abs(dx) * 2; r.h = Math.abs(dy) * 2;
+      } else {
+        r.x = Math.min(drag.start.x, drag.start.x + dx); r.y = Math.min(drag.start.y, drag.start.y + dy);
+        r.w = Math.abs(dx); r.h = Math.abs(dy);
+      }
+    }
+  } else if (drag.mode === 'move') {
+    moveTo(r, drag.orig, p.x - drag.start.x, p.y - drag.start.y);
+  } else if (drag.mode === 'resize') {
+    resizeTo(r, drag.orig, drag.handle, p, e.shiftKey);
+  }
+  schedule(r.id);
+});
+
 window.addEventListener('pointerup', (e) => {
   if (!drag) return;
   const d = drag; drag = null;
@@ -936,6 +1144,7 @@ window.addEventListener('pointerup', (e) => {
     return;
   }
   cache = null;
+  if (d.mode === 'draw' && S.quick) S.selected = null;
   commit(); drawOverlay(); updateUI();
 });
 window.addEventListener('pointercancel', () => { if (drag) { drag = null; cache = null; commit(); refreshNow(); } });
@@ -943,25 +1152,26 @@ window.addEventListener('pointercancel', () => { if (drag) { drag = null; cache 
 const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
 function updateHoverCursor(p) {
   if (spaceDown) { stage.style.cursor = 'grab'; return; }
-  const sel = byId(S.selected);
-  if (sel) {
-    const h = hitHandle(sel, p);
-    if (h) { stage.style.cursor = CURSORS[h]; return; }
-    if (canGrab(sel, p)) { stage.style.cursor = 'move'; return; }
+  if (!S.quick) {
+    const s = sel();
+    if (s) {
+      const h = hitHandle(s, p);
+      if (h) { stage.style.cursor = CURSORS[h]; return; }
+      if (canGrab(s, p)) { stage.style.cursor = 'move'; return; }
+    }
+    if (S.tool === 'select') { stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default'; return; }
   }
-  if (S.tool === 'select') {
-    stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default';
-  } else stage.style.cursor = S.tool === 'brush' ? 'none' : 'crosshair';
+  stage.style.cursor = drawTool() === 'brush' ? 'none' : 'crosshair';
 }
 
 function updateCursorCircle(p) {
   if (!p && lastPointer && S.img) p = toImg(lastPointer);
-  const show = S.tool === 'brush' && p && !spaceDown && !(drag && drag.mode !== 'draw') &&
+  const show = S.img && p && !spaceDown && !(drag && drag.mode !== 'draw') &&
     p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H && stage.style.cursor === 'none';
-  cursorC.setAttribute('opacity', show ? '0.9' : '0');
+  cursorC.setAttribute('opacity', show ? '1' : '0');
   if (p) {
-    const sel = byId(S.selected);
-    const size = (drag && drag.mode === 'draw' && sel && sel.shape === 'brush') ? sel.size : S.defaults.brush;
+    const s = sel();
+    const size = (drag && drag.mode === 'draw' && s && s.shape === 'brush') ? s.size : S.defaults.brush;
     cursorC.setAttribute('cx', p.x); cursorC.setAttribute('cy', p.y); cursorC.setAttribute('r', size / 2);
   }
 }
@@ -969,49 +1179,71 @@ function updateCursorCircle(p) {
 viewport.addEventListener('wheel', (e) => {
   if (!S.img || !(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
-  const factor = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025));
-  setScale(S.scale * factor, { x: e.clientX, y: e.clientY });
+  setScale(S.scale * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), { x: e.clientX, y: e.clientY });
 }, { passive: false });
 
 /* ----------------------------------------------------------- selection */
-function select(id) {
-  S.selected = id;
-  drawOverlay(); updateUI();
-}
+function select(id) { S.selected = id; drawOverlay(); updateUI(); }
 
-function deleteSelected() {
-  if (!S.selected) return;
-  S.regions = S.regions.filter(r => r.id !== S.selected);
-  S.selected = null; refreshNow(); commit();
+function deleteRegion(id) {
+  S.regions = S.regions.filter(r => r.id !== id);
+  if (S.selected === id) S.selected = null;
+  refreshNow(); commit();
 }
 
 function duplicateSelected() {
-  const r = byId(S.selected); if (!r) return;
-  const c = JSON.parse(JSON.stringify(r));
+  const r = sel(); if (!r) return;
+  const c = clone(r);
   c.id = nextId++; c.seed = (Math.random() * 2 ** 31) | 0;
   const off = Math.max(8, Math.round(Math.max(S.W, S.H) / 60));
-  moveTo(c, JSON.parse(JSON.stringify(c)), off, off);
+  moveTo(c, clone(c), off, off);
   S.regions.push(c); S.selected = c.id;
   refreshNow(); commit();
 }
 
+function reorder(id, dir) {
+  const i = idxOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= S.regions.length) return;
+  [S.regions[i], S.regions[j]] = [S.regions[j], S.regions[i]];
+  refreshNow(); commit();
+}
+
+let nudgeT;
 function nudge(dx, dy) {
-  const r = byId(S.selected); if (!r) return;
-  moveTo(r, JSON.parse(JSON.stringify(r)), dx, dy);
-  schedule(r.id); clearTimeout(nudge.t); nudge.t = setTimeout(() => { cache = null; commit(); }, 350);
+  const r = sel(); if (!r) return;
+  moveTo(r, clone(r), dx, dy);
+  schedule(r.id); clearTimeout(nudgeT); nudgeT = setTimeout(() => { cache = null; commit(); }, 350);
+}
+
+function applyGeom() {
+  const r = sel(); if (!r) return;
+  const x = +$('#gx').value, y = +$('#gy').value, w = Math.max(1, +$('#gw').value), h = Math.max(1, +$('#gh').value);
+  if (![x, y, w, h].every(Number.isFinite)) { updateSelection(); return; }
+  if (r.shape === 'brush') {
+    const o = clone(r); resizeTo(r, o, 'se', { x: o.x + w, y: o.y + h }, false);
+    const o2 = clone(r); moveTo(r, o2, x - o2.x, y - o2.y);
+  } else { r.x = x; r.y = y; r.w = w; r.h = h; }
+  refreshNow(); commit();
 }
 
 /* ------------------------------------------------------------------ UI */
 function setTool(t) {
   S.tool = t;
-  $$('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
   if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); }
   updatePanel();
 }
 
+function setQuick(on) {
+  S.quick = on;
+  if (on) { S.selected = null; if (S.tool === 'select') S.tool = 'rect'; drawOverlay(); }
+  if (lastPointer && S.img) updateHoverCursor(toImg(lastPointer));
+  updateUI();
+  msg(on ? 'Quick mode ON: every drag draws a region; right-click deletes; Enter = next file.' : 'Quick mode off.');
+}
+
 function setEffect(eff) {
   S.defaults.effect = eff;
-  const r = byId(S.selected);
+  const r = sel();
   if (r && r.effect !== eff) {
     r.effect = eff;
     if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff];
@@ -1020,133 +1252,207 @@ function setEffect(eff) {
   updatePanel();
 }
 
-function currentTarget() { return byId(S.selected); }
-
-function updatePanel() {
-  const r = currentTarget();
-  const eff = r ? r.effect : S.defaults.effect;
-  $$('.eff').forEach(b => b.classList.toggle('active', b.dataset.effect === eff));
-  const tag = $('#editTag');
-  tag.textContent = r ? 'editing selection' : 'for new regions';
-  tag.classList.toggle('on', !!r);
-
-  const meta = EFFECTS[eff];
-  const amountRow = $('#amountRow'), colorRow = $('#colorRow'), brushRow = $('#brushRow');
-  amountRow.classList.toggle('hidden', !meta.min);
-  colorRow.classList.toggle('hidden', eff !== 'bar');
-  if (meta.min) {
-    const a = r ? r.amount : S.defaults.amount[eff];
-    const inp = $('#amount'); inp.min = meta.min; inp.max = meta.max; inp.value = a;
-    $('#amountLabel').textContent = meta.amountLabel;
-    $('#amountVal').textContent = Math.round(a) + ' px';
-  }
-  const color = r ? r.color : S.defaults.color;
-  $('#colorVal').textContent = color.toUpperCase();
-  $('#colorPick').value = color;
-  $$('.sw').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === color.toLowerCase()));
-  $('.sw-custom').classList.toggle('active', !$$('.sw').some(b => b.dataset.color.toLowerCase() === color.toLowerCase()));
-
-  const brushTarget = r && r.shape === 'brush' ? r : (S.tool === 'brush' ? null : undefined);
-  brushRow.classList.toggle('hidden', brushTarget === undefined);
-  const bs = brushTarget ? brushTarget.size : S.defaults.brush;
-  $('#brush').value = bs; $('#brushVal').textContent = Math.round(bs) + ' px';
-
-  $('#selActions').classList.toggle('hidden', !r);
+function setPair(id, v, min, max) {
+  const r = $('#' + id), n = $('#' + id + 'N');
+  if (min !== undefined) { r.min = n.min = min; r.max = n.max = max; }
+  r.value = v; if (document.activeElement !== n) n.value = Math.round(v);
 }
 
-function updateLayers() {
-  const ul = $('#layers');
+function updatePanel() {
+  const r = sel();
+  const eff = r ? r.effect : S.defaults.effect;
+  $$('#tools button').forEach(b => { b.classList.toggle('on', b.dataset.tool === S.tool); b.disabled = S.quick && b.dataset.tool === 'select'; });
+  $$('#effects button').forEach(b => b.classList.toggle('on', b.dataset.effect === eff));
+  $('#quick').checked = S.quick; $('#carry').checked = S.carry;
+  const tag = $('#editTag');
+  tag.textContent = r ? `editing #${idxOf(r.id) + 1}` : 'new regions';
+  tag.classList.toggle('hot', !!r);
+
+  const meta = EFFECTS[eff];
+  $('#amountRow').classList.toggle('hidden', !meta.min);
+  $('#colorRow').classList.toggle('hidden', eff !== 'bar');
+  if (meta.min) {
+    $('#amountLabel').textContent = meta.amountLabel;
+    setPair('amount', r ? r.amount : S.defaults.amount[eff], meta.min, meta.max);
+  }
+  const color = (r ? r.color : S.defaults.color).toLowerCase();
+  if (document.activeElement !== $('#colorHex')) $('#colorHex').value = color.toUpperCase();
+  $('#colorPick').value = color;
+  $$('.sw').forEach(b => b.classList.toggle('on', b.dataset.color === color));
+  setPair('feather', r ? (r.feather || 0) : S.defaults.feather);
+
+  const brushOn = (r && r.shape === 'brush') || (!r && S.tool === 'brush');
+  $('#brushRow').classList.toggle('hidden', !brushOn);
+  setPair('brush', r && r.shape === 'brush' ? r.size : S.defaults.brush);
+  updateSelection();
+}
+
+function updateSelection() {
+  const r = sel();
+  const ids = ['gx', 'gy', 'gw', 'gh'], vals = r ? [r.x, r.y, r.w, r.h] : null;
+  ids.forEach((id, i) => {
+    const el = $('#' + id); el.disabled = !r;
+    if (document.activeElement !== el) el.value = r ? Math.round(vals[i]) : '';
+  });
+  $('#dupBtn').disabled = $('#delBtn').disabled = !r;
+  $('#selTag').textContent = r ? `#${idxOf(r.id) + 1} ${SHAPE_SHORT[r.shape]}` : 'none';
+  $('#stSel').textContent = r ? `#${idxOf(r.id) + 1} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}` : '--';
+}
+
+function updateRegions() {
   const n = S.regions.length;
   $('#regionCount').textContent = n;
-  $('#layersEmpty').style.display = n ? 'none' : '';
-  $('#clearRow').classList.toggle('hidden', !n);
-  const shapeIcon = {
-    rect: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>',
-    ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
-    brush: '<path d="M4 17c3-6 5 2 8-3s4-7 8-6"/>',
-  };
-  ul.innerHTML = S.regions.slice().reverse().map((r, i) => {
-    const detail = r.effect === 'bar' ? r.color.toUpperCase() : Math.round(r.amount) + ' px';
-    return `<li class="layer${r.id === S.selected ? ' active' : ''}" data-id="${r.id}">
-      <svg class="i" viewBox="0 0 24 24">${shapeIcon[r.shape]}</svg>
-      <span class="nm">${EFFECTS[r.effect].label} · ${detail}</span>
-      <button class="del" data-del="${r.id}" title="Delete"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </li>`;
-  }).join('');
+  $('#clearBtn').disabled = !n;
+  if (!n) { $('#regions').innerHTML = '<div class="empty-row">No regions.</div>'; return; }
+  let h = '<table><tr><th class="n">#</th><th>Shape</th><th>Fx</th><th class="n">Amt</th><th class="n">Fth</th><th></th></tr>';
+  for (let i = n - 1; i >= 0; i--) {
+    const r = S.regions[i];
+    const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : Math.round(r.amount);
+    h += `<tr class="row${r.id === S.selected ? ' on' : ''}" data-id="${r.id}"><td class="n">${i + 1}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
+      `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
+  }
+  $('#regions').innerHTML = h + '</table>';
+}
+
+function updateFiles() {
+  const n = S.docs.length;
+  $('#fileCount').textContent = n;
+  $('#fileLabel').textContent = n ? `${S.cur + 1}/${n}` : '0/0';
+  $('#batchTag').textContent = `${n} file${n === 1 ? '' : 's'}`;
+  if (!n) { $('#fileList').innerHTML = '<div class="empty-row">Queue empty.</div>'; return; }
+  let h = '<table><tr><th class="n">#</th><th>Name</th><th class="n" title="Regions">Rg</th><th title="* unsaved changes, S saved, ! unreadable">St</th><th></th></tr>';
+  S.docs.forEach((d, i) => {
+    const regs = i === S.cur ? S.regions : d.regions;
+    const st = d.bad ? '!' : d.saved ? 'S' : d.dirty ? '*' : '-';
+    h += `<tr class="row${i === S.cur ? ' on' : ''}" data-i="${i}" title="${esc(d.name)}${d.W ? ` (${d.W}x${d.H})` : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(d.name)}</td><td class="n">${regs.length}</td><td>${st}</td>` +
+      `<td class="act"><div><button data-rm="${i}" title="Remove from queue">x</button></div></td></tr>`;
+  });
+  $('#fileList').innerHTML = h + '</table>';
+  const on = $('#fileList tr.on'); if (on) on.scrollIntoView({ block: 'nearest' });
 }
 
 function updateUI() {
-  const has = !!S.img;
+  const has = !!S.img, n = S.docs.length;
   $('#undoBtn').disabled = !S.past.length;
   $('#redoBtn').disabled = !S.future.length;
-  ['#exportBtn', '#downloadBtn', '#copyBtn'].forEach(s => $(s).disabled = !has);
-  updatePanel(); updateLayers();
+  ['#copyBtn', '#saveBtn', '#zoomIn', '#zoomOut', '#zoomFit', '#zoom100'].forEach(s => $(s).disabled = !has);
+  $('#saveBtn').disabled = !has || S.busy;
+  $('#saveAllBtn').disabled = n < 2 || S.busy;
+  $('#prevBtn').disabled = S.cur <= 0;
+  $('#nextBtn').disabled = S.cur < 0 || S.cur >= n - 1;
+  $('#clearQueueBtn').disabled = !n;
+  $('#toAllBtn').disabled = n < 2 || !S.regions.length;
+  $('#toNextBtn').disabled = S.cur < 0 || S.cur >= n - 1 || !S.regions.length;
+  $('#stImg').textContent = has ? `${S.W}x${S.H}` : '--';
+  $('#stHist').textContent = `${S.past.length}/${S.future.length}`;
+  updatePanel(); updateRegions(); updateFiles();
 }
 
 /* ----------------------------------------------------------- controls */
-$$('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-$$('.eff').forEach(b => b.addEventListener('click', () => setEffect(b.dataset.effect)));
+$('#tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
+$('#effects').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setEffect(b.dataset.effect); });
+$('#quick').addEventListener('change', (e) => setQuick(e.target.checked));
+$('#carry').addEventListener('change', (e) => { S.carry = e.target.checked; });
 
-$('#amount').addEventListener('input', (e) => {
-  const v = +e.target.value, r = currentTarget();
-  const eff = r ? r.effect : S.defaults.effect;
-  S.defaults.amount[eff] = v;
-  $('#amountVal').textContent = v + ' px';
-  if (r) { r.amount = v; schedule(r.id); updateLayers(); }
-});
-$('#amount').addEventListener('change', () => { cache = null; commit(); });
-
-function applyColor(c) {
-  S.defaults.color = c;
-  const r = currentTarget();
-  if (r) { r.color = c; refreshNow(); commit(); }
-  updatePanel(); updateLayers();
+// range + number pair: onInput(v) live, onCommit() when the change is final
+function bindPair(id, onInput, onCommit) {
+  const r = $('#' + id), n = $('#' + id + 'N');
+  r.addEventListener('input', () => { n.value = r.value; onInput(+r.value); });
+  r.addEventListener('change', onCommit);
+  n.addEventListener('input', () => { if (n.value === '' || !Number.isFinite(+n.value)) return; const v = clamp(+n.value, +r.min, +r.max); r.value = v; onInput(v); });
+  n.addEventListener('change', () => { const v = clamp(Number.isFinite(+n.value) && n.value !== '' ? +n.value : +r.value, +r.min, +r.max); n.value = v; r.value = v; onInput(v); onCommit(); });
 }
-$$('.sw').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color)));
-$('#colorPick').addEventListener('input', (e) => {
-  const c = e.target.value; S.defaults.color = c;
-  const r = currentTarget(); if (r) { r.color = c; schedule(r.id); }
-  $('#colorVal').textContent = c.toUpperCase();
-  $$('.sw').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === c.toLowerCase()));
-});
-$('#colorPick').addEventListener('change', () => { cache = null; commit(); updateLayers(); });
+const finish = () => { cache = null; commit(); updateRegions(); };
+
+bindPair('amount', (v) => {
+  const r = sel(), eff = r ? r.effect : S.defaults.effect;
+  S.defaults.amount[eff] = v;
+  if (r) { r.amount = v; schedule(r.id); }
+}, finish);
+
+bindPair('feather', (v) => {
+  S.defaults.feather = v;
+  const r = sel(); if (r) { r.feather = v; schedule(r.id); }
+}, finish);
 
 function setBrushSize(v) {
   v = clamp(Math.round(v), 4, 400);
   S.defaults.brush = v;
-  const r = currentTarget();
+  const r = sel();
   if (r && r.shape === 'brush') { r.size = v; brushBounds(r); schedule(r.id); }
-  $('#brush').value = v; $('#brushVal').textContent = v + ' px';
-  updateCursorCircle();
+  setPair('brush', v); updateCursorCircle();
 }
-$('#brush').addEventListener('input', (e) => setBrushSize(+e.target.value));
-$('#brush').addEventListener('change', () => { cache = null; commit(); });
+bindPair('brush', setBrushSize, finish);
 
-$('#dupBtn').addEventListener('click', duplicateSelected);
-$('#delBtn').addEventListener('click', deleteSelected);
-$('#clearBtn').addEventListener('click', () => { S.regions = []; S.selected = null; refreshNow(); commit(); toast('Cleared — Ctrl+Z to undo'); });
-
-$('#layers').addEventListener('click', (e) => {
-  const del = e.target.closest('[data-del]');
-  if (del) { S.selected = +del.dataset.del; deleteSelected(); return; }
-  const li = e.target.closest('.layer');
-  if (li) select(+li.dataset.id);
+function applyColor(c, final) {
+  c = c.toLowerCase();
+  S.defaults.color = c;
+  const r = sel();
+  if (r) { r.color = c; if (final) { refreshNow(); commit(); } else schedule(r.id); }
+  updatePanel(); if (final) updateRegions();
+}
+$$('.sw').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color, true)));
+$('#colorPick').addEventListener('input', (e) => applyColor(e.target.value, false));
+$('#colorPick').addEventListener('change', (e) => { cache = null; applyColor(e.target.value, true); });
+$('#colorHex').addEventListener('change', (e) => {
+  let v = e.target.value.trim(); if (v[0] !== '#') v = '#' + v;
+  if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + [...v.slice(1)].map(c => c + c).join('');
+  if (/^#[0-9a-f]{6}$/i.test(v)) applyColor(v, true); else { msg('Colour must be hex, e.g. #1A2B3C.'); updatePanel(); }
 });
 
-$('#format').addEventListener('change', (e) => $('#qualityRow').classList.toggle('hidden', e.target.value === 'image/png'));
-$('#quality').addEventListener('input', (e) => $('#qualityVal').textContent = e.target.value);
-$('#downloadBtn').addEventListener('click', download);
-$('#exportBtn').addEventListener('click', download);
+['gx', 'gy', 'gw', 'gh'].forEach(id => $('#' + id).addEventListener('change', applyGeom));
+$('#dupBtn').addEventListener('click', duplicateSelected);
+$('#delBtn').addEventListener('click', () => S.selected && deleteRegion(S.selected));
+$('#clearBtn').addEventListener('click', () => { S.regions = []; S.selected = null; refreshNow(); commit(); msg('Regions cleared. Undo restores them.'); });
+
+$('#regions').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) {
+    if (b.dataset.del) deleteRegion(+b.dataset.del);
+    else if (b.dataset.up) reorder(+b.dataset.up, 1);
+    else if (b.dataset.dn) reorder(+b.dataset.dn, -1);
+    return;
+  }
+  const tr = e.target.closest('tr.row');
+  if (tr) { if (S.quick) setQuick(false); select(+tr.dataset.id); }
+});
+
+$('#fileList').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { removeDoc(+b.dataset.rm); return; }
+  const tr = e.target.closest('tr.row');
+  if (tr && +tr.dataset.i !== S.cur) openDoc(+tr.dataset.i);
+});
+
+$('#toAllBtn').addEventListener('click', async () => {
+  const n = await applyRegionsTo(S.docs);
+  msg(`Applied ${S.regions.length} region${S.regions.length > 1 ? 's' : ''} to ${n} other file${n === 1 ? '' : 's'} (replaced theirs; undo per file).`);
+});
+$('#toNextBtn').addEventListener('click', async () => {
+  const next = S.docs[S.cur + 1]; if (!next) return;
+  await applyRegionsTo([next]);
+  openDoc(S.cur + 1);
+});
+
+$('#format').addEventListener('change', (e) => $('#quality').classList.toggle('hidden', e.target.value === 'image/png'));
+$('#saveBtn').addEventListener('click', saveCurrent);
+$('#saveAllBtn').addEventListener('click', saveAll);
 $('#copyBtn').addEventListener('click', copyImage);
 
-$('#openBtn').addEventListener('click', () => $('#file').click());
-$('#openBtn2').addEventListener('click', () => $('#file').click());
-$('#file').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+const pick = () => $('#file').click();
+$('#openBtn').addEventListener('click', pick);
+$('#openBtn2').addEventListener('click', pick);
+$('#addBtn').addEventListener('click', pick);
+$('#clearQueueBtn').addEventListener('click', closeAll);
+$('#file').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+$('#prevBtn').addEventListener('click', () => go(-1));
+$('#nextBtn').addEventListener('click', () => go(1));
 $('#undoBtn').addEventListener('click', undo);
 $('#redoBtn').addEventListener('click', redo);
 $('#zoomIn').addEventListener('click', () => zoomStep(1));
 $('#zoomOut').addEventListener('click', () => zoomStep(-1));
-$('#zoomFit').addEventListener('click', () => S.img && fitZoom());
+$('#zoomFit').addEventListener('click', fitZoom);
+$('#zoom100').addEventListener('click', () => setScale(1, viewCentre()));
 
 // drag & drop
 let dragDepth = 0;
@@ -1155,33 +1461,31 @@ window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth =
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
-  const f = [...(e.dataTransfer.files || [])].find(f => f.type.startsWith('image/'));
-  if (f) loadFile(f); else toast('Drop an image file');
+  addFiles(e.dataTransfer.files || []);
 });
 
 // paste
 window.addEventListener('paste', (e) => {
-  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
-  if (item) { e.preventDefault(); loadFile(item.getAsFile()); }
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (files.length) { e.preventDefault(); addFiles(files); }
 });
 
 // keyboard
+let keyCommitT;
 window.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'input' && e.target.type !== 'range') return;
-  if (tag === 'select') return;
-  const mod = e.ctrlKey || e.metaKey;
-  const k = e.key;
+  const typing = (tag === 'input' && !['range', 'checkbox'].includes(e.target.type)) || tag === 'select';
+  if (typing) { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); return; }
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key, lk = k.toLowerCase();
 
-  if (mod) {
-    const lk = k.toLowerCase();
+  if (ctrl) {
     if (lk === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if ((lk === 'z' && e.shiftKey) || lk === 'y') { e.preventDefault(); redo(); }
-    else if (lk === 's') { e.preventDefault(); download(); }
-    else if (lk === 'o') { e.preventDefault(); $('#file').click(); }
+    else if (lk === 's') { e.preventDefault(); e.shiftKey ? saveAll() : saveCurrent(); }
+    else if (lk === 'o') { e.preventDefault(); pick(); }
     else if (lk === 'd') { e.preventDefault(); duplicateSelected(); }
-    else if (k === '0') { e.preventDefault(); S.img && fitZoom(); }
-    else if (k === '1') { e.preventDefault(); const rc = viewport.getBoundingClientRect(); setScale(1, { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 }); }
+    else if (k === '0') { e.preventDefault(); fitZoom(); }
+    else if (k === '1') { e.preventDefault(); setScale(1, viewCentre()); }
     else if (k === '=' || k === '+') { e.preventDefault(); zoomStep(1); }
     else if (k === '-' || k === '_') { e.preventDefault(); zoomStep(-1); }
     return;
@@ -1191,14 +1495,24 @@ window.addEventListener('keydown', (e) => {
     if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); }
     e.preventDefault(); return;
   }
-  const map = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush' };
+  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush' };
   const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise' };
-  const lk = k.toLowerCase();
-  if (map[lk]) { setTool(map[lk]); return; }
+  if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
   if (effs[k]) { setEffect(effs[k]); return; }
-  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
+  if (lk === 'q') { setQuick(!S.quick); return; }
+  if (lk === 'n' || k === 'PageDown') { e.preventDefault(); go(1); return; }
+  if (lk === 'p' || k === 'PageUp') { e.preventDefault(); go(-1); return; }
+  if (k === 'Enter' && S.quick) { e.preventDefault(); go(1); return; }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); if (S.selected) deleteRegion(S.selected); return; }
   if (k === 'Escape') { select(null); return; }
-  if (k === '[' || k === ']') { setBrushSize(S.defaults.brush * (k === ']' ? 1.15 : 1 / 1.15)); clearTimeout(setBrushSize.t); setBrushSize.t = setTimeout(() => commit(), 350); return; }
+  const later = () => { clearTimeout(keyCommitT); keyCommitT = setTimeout(finish, 350); };
+  if (k === '[' || k === ']') { setBrushSize(S.defaults.brush * (k === ']' ? 1.15 : 1 / 1.15)); later(); return; }
+  if (k === '{' || k === '}') {
+    const r = sel(), cur = r ? (r.feather || 0) : S.defaults.feather;
+    const v = clamp(cur + (k === '}' ? 1 : -1) * Math.max(2, Math.round(cur * .2)), 0, 200);
+    S.defaults.feather = v; if (r) { r.feather = v; schedule(r.id); }
+    setPair('feather', v); later(); return;
+  }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (arrows[k] && S.selected && tag !== 'input') {
     e.preventDefault();
@@ -1210,8 +1524,10 @@ window.addEventListener('keyup', (e) => {
   if (e.key === ' ') { spaceDown = false; if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); } }
 });
 window.addEventListener('blur', () => { spaceDown = false; });
-
-window.addEventListener('beforeunload', (e) => { if (S.regions.length) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => {
+  stash();
+  if (S.docs.some(d => d.dirty && !d.saved)) { e.preventDefault(); e.returnValue = ''; }
+});
 
 updateUI();
 })();
