@@ -28,6 +28,8 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Edit after drawing:** select a region to move it, resize it from its handles, type exact X/Y/W/H, change its effect, strength or feather, reorder, duplicate, or delete it. Regions stack in order, so an effect drawn on top of a bar never reveals what's under the bar.
 - **Multiple selection** (Select tool): drag on empty space to box-select, `Shift`-click (or `Ctrl`-click) to add or remove a region, `Ctrl/Cmd+A` for all. Shift-click also works on rows in the regions table. A group moves, nudges, scales (wheel), duplicates and deletes together, and effect, strength, feather and colour changes apply to every selected region.
 - **Clean view:** press `H`, use the Outlines button, or click the grey area around the image to hide every outline and handle and see the result as it will export. Clicking the image brings them back.
+- **Right-click menu:** on a region it offers effect, delete, duplicate, bring to front / send to back and reset rotation; on empty space it deselects, or with nothing selected shows canvas actions (select all, whole-image cover, outlines, zoom, undo, clear). Quick mode skips the menu and deletes the region under the cursor.
+- **Eraser:** with the Brush tool, drag with the right button to paint the original image back over anything censored beneath the stroke.
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.
 - **Export** as PNG, JPEG, or WebP, or copy to the clipboard. The Export section sets a file-name pattern (`{name}`, `{n}`, `{date}`) and an optional maximum size for the longest side. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
@@ -53,7 +55,7 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 
 ## Text tool
 
-**Text** (`T`) finds the words in the image and outlines them. Drag across words, or click one, and they are redacted with the current effect, one region per run of words on a line.
+**Text** (`T`) finds the text in the image. The cursor becomes a text caret: drag across text as you would highlight it in a word processor, down to single letters and across lines, and what you highlighted is redacted with the current effect. Double-click takes a whole word.
 
 - **Find**: type a word or phrase to highlight every match, then **Redact matches** in this file or **In all files** across the queue.
 - **Redact all text in this file** covers every word found.
@@ -81,7 +83,7 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 | `D` | Auto-detect in the current file |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |
 | `Enter` | Close the lasso; next file (quick mode) |
-| Right-click | Deselect. With nothing selected, deletes the region under the cursor in quick mode, Stamp and Sticker |
+| Right-click | Region menu; on empty space deselect or canvas menu; delete in quick mode; erase with the Brush tool (drag) |
 | `[` `]` | Brush size |
 | `{` `}` | Feather |
 | `Shift` while drawing | Square / circle |
