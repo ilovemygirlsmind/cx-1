@@ -35,7 +35,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 **Detect** (`D`) finds exposed body parts and adds a region over each one. Detected regions are blurred by default; the Detect section has its own effect choice, and strength, colour and feather come from the Effect section. It runs entirely in the browser; images are not uploaded.
 
-- Categories: genitalia, anus, breasts, buttocks (on by default); male chest, clothed areas, faces, feet (off by default).
+- Categories: genitalia, anus, breasts, buttocks (on by default); chest, clothed areas, faces, feet (off by default).
 - **Settings → Explicit category names** swaps those labels for pussy / dick, asshole, boobs and ass. The choice is remembered in your browser.
 - **Conf %** sets the minimum confidence, **Pad %** grows each box, and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
 - Detected regions are ordinary regions (marked `a` in the table): move, resize, restyle or delete them. Running Detect again replaces the earlier detected regions and leaves hand-drawn ones alone.
