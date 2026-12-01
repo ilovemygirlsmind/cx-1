@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Censoro</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4f3ee'/%3E%3Crect x='4' y='12' width='24' height='8' fill='%230b0b0b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff'/%3E%3Crect x='4' y='12' width='24' height='8' fill='%23000000'/%3E%3C/svg%3E">
 <style>
   :root {
     color-scheme: light dark;
-    --paper: light-dark(#f4f3ee, #141414);
-    --pane:  light-dark(#fbfaf7, #1b1b1a);
-    --ink:   light-dark(#0b0b0b, #e8e7e1);
-    --mute:  light-dark(#5c5b56, #9a9992);
-    --rule:  light-dark(#0b0b0b, #5a5953);
-    --hair:  light-dark(#c9c7bd, #363633);
-    --field: light-dark(#ffffff, #0e0e0e);
-    --well:  light-dark(#8c8b86, #262625);
-    --hot:   #e8400c;
+    /* palette sampled from usgraphics.com: white sheet on #eee, pure black ink and rules,
+       neutral grey scale, and their blue / gold / green / red as the only colours */
+    --paper: light-dark(#eeeeee, #1c1c1c);
+    --pane:  light-dark(#ffffff, #111111);
+    --ink:   light-dark(#000000, #eeeeee);
+    --mute:  light-dark(#555555, #999999);
+    --rule:  light-dark(#000000, #777777);
+    --hair:  light-dark(#bfbfbf, #333333);
+    --field: light-dark(#ffffff, #000000);
+    --well:  light-dark(#999999, #333333);
+    --blue:  light-dark(#002dce, #7d95ff);
+    --gold:  #ffb700;
+    --green: #00794c;
+    --hot:   #ff4136;
     --mono: "Berkeley Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     --ch: 22px; /* control height */
   }
@@ -36,14 +41,14 @@
     height: var(--ch); padding: 0 7px; border: 1px solid var(--rule); background: var(--pane);
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; cursor: pointer;
   }
-  button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+  button:hover:not(:disabled) { background: var(--gold); color: #000; }
   button.on { background: var(--ink); color: var(--paper); }
   /* Joined controls overlap by 1px. Enabled ones paint above disabled / read-only
      neighbours so their dark edge is never covered by a lighter one. */
   button:not(:disabled), select, input:not(:disabled) { position: relative; z-index: 1; }
   button:focus-visible, input:focus-visible, select:focus-visible { z-index: 2; }
   button:disabled { color: var(--mute); border-color: var(--hair); cursor: default; }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--hot); outline-offset: -1px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: -1px; }
   select, input[type=number], input[type=text] {
     height: var(--ch); border: 1px solid var(--rule); background: var(--field); padding: 0 4px;
   }
@@ -75,7 +80,9 @@
     border-bottom: 1px solid var(--rule); background: var(--paper); display: flex; justify-content: space-between; gap: 8px;
   }
   h2 span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mute); white-space: nowrap; }
-  h2 span.hot { color: var(--hot); }
+  h2 span.hot { color: var(--blue); }
+  #saveBtn:not(:disabled), #saveAllBtn:not(:disabled) { background: var(--green); color: #fff; }
+  #saveBtn:hover:not(:disabled), #saveAllBtn:hover:not(:disabled) { background: var(--gold); color: #000; }
   .sec { border-bottom: 1px solid var(--rule); }
   .body { padding: 6px; display: grid; gap: 5px; }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -94,7 +101,7 @@
   .sws { display: flex; gap: 0; align-items: center; }
   .sws > * + * { margin-left: -1px; }
   .sw { width: var(--ch); padding: 0; }
-  .sw.on { outline: 2px solid var(--hot); outline-offset: -2px; }
+  .sw.on { outline: 2px solid var(--blue); outline-offset: -2px; }
   .sw:hover:not(:disabled) { background: var(--c); }
   #colorHex { width: 9ch; margin-left: 6px; }
   #colorPick { width: 28px; height: var(--ch); padding: 0; border: 1px solid var(--rule); background: var(--field); margin-left: -1px; }
@@ -113,7 +120,7 @@
   td.act div { display: flex; }
   td.act button { width: var(--ch); padding: 0; border-width: 0 0 0 1px; border-color: var(--hair); }
   tr.row.on td.act button { background: var(--ink); color: var(--paper); border-color: var(--mute); }
-  tr.row.on td.act button:hover { background: var(--hot); }
+  tr.row.on td.act button:hover { background: var(--hot); color: #000; }
   .empty-row { padding: 4px 6px; color: var(--mute); }
 
   #fileList { flex: 1; overflow-y: auto; min-height: 40px; }
@@ -265,9 +272,9 @@
           <div class="sws">
             <button class="sw" data-color="#000000" style="--c:#000;background:#000" title="#000000"></button>
             <button class="sw" data-color="#ffffff" style="--c:#fff;background:#fff" title="#FFFFFF"></button>
-            <button class="sw" data-color="#808080" style="--c:#808080;background:#808080" title="#808080"></button>
-            <button class="sw" data-color="#e8400c" style="--c:#e8400c;background:#e8400c" title="#E8400C"></button>
-            <button class="sw" data-color="#ffd400" style="--c:#ffd400;background:#ffd400" title="#FFD400"></button>
+            <button class="sw" data-color="#777777" style="--c:#777;background:#777" title="#777777"></button>
+            <button class="sw" data-color="#ff4136" style="--c:#ff4136;background:#ff4136" title="#FF4136"></button>
+            <button class="sw" data-color="#ffb700" style="--c:#ffb700;background:#ffb700" title="#FFB700"></button>
             <input type="text" id="colorHex" value="#000000" maxlength="7" spellcheck="false" title="Hex colour">
             <input type="color" id="colorPick" value="#000000" title="Pick colour">
           </div>
@@ -746,19 +753,19 @@ function drawOverlay() {
   for (const r of S.regions) if (r.id !== S.selected) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
   const s = sel();
   if (s) {
-    if (s.feather > 0) html += outlineSvg(s, '#e8400c', '1 4', s.feather);
-    if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="#e8400c" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
-    html += outlineSvg(s, '#e8400c', '');
+    if (s.feather > 0) html += outlineSvg(s, '#ff4136', '1 4', s.feather);
+    if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="#ff4136" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    html += outlineSvg(s, '#ff4136', '');
     const hs = 8 * k;
     for (const h of HANDLES) {
       const q = handlePos(s, h);
-      html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#e8400c" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+      html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#ff4136" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     }
   }
   const g = S.ghost;
   if (g) {
-    if (g.feather > 0) html += outlineSvg(g, '#e8400c', '1 4', g.feather);
-    html += outlineSvg(g, '#e8400c', '');
+    if (g.feather > 0) html += outlineSvg(g, '#ff4136', '1 4', g.feather);
+    html += outlineSvg(g, '#ff4136', '');
   }
   regionsG.innerHTML = html;
 }
