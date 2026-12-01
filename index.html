@@ -541,7 +541,7 @@ const viewport = $('#viewport');
 
 /* ------------------------------------------------------------------ state */
 const EFFECTS = {
-  blur:     { label: 'Blur',     short: 'BLUR', amountLabel: 'Radius px', min: 2, max: 200 },
+  blur:     { label: 'Blur',     short: 'BLUR', amountLabel: 'Radius px', min: 2, max: 66 },
   pixelate: { label: 'Pixelate', short: 'PIXL', amountLabel: 'Block px',  min: 2, max: 200 },
   bar:      { label: 'Bar',      short: 'BAR' },
   noise:    { label: 'Static',   short: 'STAT', amountLabel: 'Grain px',  min: 1, max: 60 },
@@ -1211,7 +1211,7 @@ function removeDoc(i) {
 function scaleDefaults() {
   const m = Math.max(S.W, S.H);
   S.defaults.amount.pixelate = clamp(Math.round(m / 45), 4, 200);
-  S.defaults.amount.blur = clamp(Math.round(m / 60), 4, 200);
+  S.defaults.amount.blur = clamp(Math.round(m / 60), 4, EFFECTS.blur.max);
   S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
   S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
   S.stamp.w = S.stamp.h = Math.max(8, Math.round(m / 10)); // square / circle by default
