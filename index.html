@@ -2244,7 +2244,7 @@ function setTool(t) {
   S.tool = t;
   if (t === 'stamp' && S.selected) { S.selected = null; drawOverlay(); }
   if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); }
-  updateUI(); ghostRefresh();
+  updateUI(); drawOverlay(); ghostRefresh();
   if (t === 'sticker') msg('Sticker: click to place. Wheel = size. Drag a corner to resize, the round handle to rotate; right-click deletes.');
   if (t === 'text') { S.selected = null; if (S.img && !(doc() && doc().ocr)) ensureOcr(); else if (S.img) msg('Text: drag across words, or click one, to redact them.'); }
   if (t === 'poly') msg('Lasso: click to add points, or press and drag to trace. Double-click, Enter or the first point closes it; Esc cancels.');
