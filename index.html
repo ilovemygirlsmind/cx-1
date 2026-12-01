@@ -1089,10 +1089,16 @@ async function detSession() {
   }
   ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1;
   if (!det.modelBuf) {
-    let r = null;
-    try { r = await fetch(new URL('models/320n.onnx', document.baseURI).href); } catch { /* handled below */ }
-    if (!r || !r.ok) { $('#modelBtn').classList.remove('hidden'); throw new Error('Model file models/320n.onnx not found. Use "Load model file" to pick it.'); }
-    det.modelBuf = await r.arrayBuffer();
+    // models/320n.onnx, or the same bytes as base64 text for hosts that only serve text types
+    const get = async (name) => { try { const r = await fetch(new URL(name, document.baseURI).href); return r.ok ? r : null; } catch { return null; } };
+    let r = await get('models/320n.onnx');
+    if (r) det.modelBuf = await r.arrayBuffer();
+    else if ((r = await get('models/320n.onnx.b64.txt'))) {
+      const bin = atob((await r.text()).trim()), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      det.modelBuf = u8.buffer;
+    }
+    if (!det.modelBuf) { $('#modelBtn').classList.remove('hidden'); throw new Error('Model file models/320n.onnx not found. Use "Load model file" to pick it.'); }
   }
   try { det.session = await ort.InferenceSession.create(det.modelBuf, { executionProviders: ['wasm'] }); }
   catch (err) { det.modelBuf = null; $('#modelBtn').classList.remove('hidden'); throw new Error('Model could not be started here: ' + (err && err.message || err)); }
