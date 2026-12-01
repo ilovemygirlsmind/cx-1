@@ -13,14 +13,16 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 ## Features
 
 - **Open** one or many images by picking files, dragging them in, or pasting (Ctrl/Cmd+V). They go into a file queue.
-- **Shapes:** rectangle, ellipse, freehand brush.
+- **Shapes:** rectangle, ellipse, freehand brush, and a **lasso** (`L`): click to place points for a polygon, or press and drag to trace freehand. Double-click, `Enter` or the first point closes it.
+- **Rotation:** drag the round handle above a selected region, or use the Rotate field (`Shift` snaps to 15 degrees). Works on every shape, so bars can follow tilted text.
 - **Cover whole image** (`W`): one region over the entire image with the current effect, placed beneath the other regions. Combine it with Keep regions to censor everything except chosen areas.
 - **Stamp** (`S`): the cursor carries a live preview of the region, effect included, at a set size. Click to place it; hold and drag to adjust. The wheel resizes it (`Shift` = width only, `Alt` = height only), `X` swaps width and height, right-click deletes a region.
 - **Effects:**
   - **Blur**: gaussian blur with adjustable radius. The area is block-averaged first, which makes it much harder to "un-blur."
   - **Pixelate**: mosaic with adjustable block size, aligned to the image grid.
-  - **Bar**: solid fill in any colour (swatches, hex field, or picker).
+  - **Bar**: solid fill in any colour (swatches, hex field, or picker), with an optional text label such as CENSORED, sized to fit and rotated with the bar.
   - **Static**: random noise that completely replaces the area.
+  - **Sticker**: a star, heart, X, any emoji, or your own image placed over the region. A sticker covers only its own silhouette, so use a bar underneath when the area must be fully hidden.
   - **Keep**: shows the original image inside the region, undoing whatever censoring lies beneath it. Use it to cut a hole in a larger region.
 - **Feather:** softens a region's edge by 0-200 px. The softness extends *outward*; the area you drew stays covered at full strength, so feathering never thins the censoring.
 - **Edit after drawing:** select a region to move it, resize it from its handles, type exact X/Y/W/H, change its effect, strength or feather, reorder, duplicate, or delete it. Regions stack in order, so an effect drawn on top of a bar never reveals what's under the bar.
@@ -28,8 +30,8 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Clean view:** press `H`, use the Outlines button, or click the grey area around the image to hide every outline and handle and see the result as it will export. Clicking the image brings them back.
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.
-- **Export** as PNG, JPEG, or WebP at full resolution, or copy to the clipboard. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
-- **Light and dark themes:** Settings → Theme (Auto follows your system). Remembered in your browser.
+- **Export** as PNG, JPEG, or WebP, or copy to the clipboard. The Export section sets a file-name pattern (`{name}`, `{n}`, `{date}`) and an optional maximum size for the longest side. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
+- **Light and dark themes**, each with its own palette: Settings → Theme (Auto follows your system). Remembered in your browser.
 - **Status bar** shows cursor position, image size, selection geometry, and history depth; every action reports what it did.
 
 ## Auto-detect
@@ -60,15 +62,15 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 
 | Key | Action |
 | --- | --- |
-| `V` `R` `E` `B` `S` | Select, rectangle, ellipse, brush, stamp |
+| `V` `R` `E` `B` `L` `S` | Select, rectangle, ellipse, brush, lasso, stamp |
 | Wheel | Stamp size, brush size, or resize the selected region when over it (`Shift` = width, `Alt` = height); adjust any slider or number field under the cursor (`Shift` = 5x); zoom over the zoom buttons; step files over Prev/Next |
 | `X` (stamp) | Swap stamp width / height |
-| `1` `2` `3` `4` `5` | Blur, pixelate, bar, static, keep |
+| `1` `2` `3` `4` `5` `6` | Blur, pixelate, bar, static, keep, sticker |
 | `W` | Cover the whole image |
 | `Q` | Quick mode on/off |
 | `D` | Auto-detect in the current file |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |
-| `Enter` | Next file (quick mode) |
+| `Enter` | Close the lasso; next file (quick mode) |
 | Right-click | Delete region (quick mode or stamp) |
 | `[` `]` | Brush size |
 | `{` `}` | Feather |

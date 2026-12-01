@@ -6,38 +6,49 @@
 <title>CX-1</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff'/%3E%3Crect x='4' y='12' width='24' height='8' fill='%23000000'/%3E%3C/svg%3E">
 <style>
+  /* Palettes sampled from usgraphics.com.
+     Light: white sheet on #eee, black ink and rules, gold on hover.
+     Dark: its own scheme, a black sheet with grey rules, where gold marks what is active and cyan replaces the blue. */
   :root {
-    color-scheme: light dark;
-    /* palette sampled from usgraphics.com: white sheet on #eee, pure black ink and rules,
-       neutral grey scale, and their blue / gold / green / red as the only colours */
-    --paper: light-dark(#eeeeee, #222222);
-    --pane:  light-dark(#ffffff, #141414);
-    --ink:   light-dark(#000000, #eeeeee);
-    --mute:  light-dark(#555555, #999999);
-    --rule:  light-dark(#000000, #6e6e6e);
-    --hair:  light-dark(#bfbfbf, #3a3a3a);
-    --field: light-dark(#ffffff, #000000);
-    --well:  light-dark(#999999, #2b2b2b);
-    --blue:  light-dark(#002dce, #7d95ff);
-    --gold:  #ffb700;
-    --green: #00794c;
-    --hot:   #ff4136;
+    color-scheme: light;
+    --paper: #eeeeee; --pane: #ffffff; --ink: #000000; --mute: #555555; --rule: #000000;
+    --hair: #bfbfbf; --field: #ffffff; --well: #999999; --blue: #002dce;
+    --on-bg: #000000; --on-fg: #ffffff; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #000000;
+    --gold: #ffb700; --green: #00794c; --hot: #ff4136;
     --mono: "Berkeley Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     --ch: 22px; /* control height */
   }
-  :root[data-theme=light] { color-scheme: light; }
-  :root[data-theme=dark]  { color-scheme: dark; }
-  /* Theme chosen in Settings: explicit values on our own attribute, so it holds
-     whatever the system or a host page sets. */
+  @media (prefers-color-scheme: dark) { :root {
+    color-scheme: dark;
+    --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
+    --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
+    --on-bg: #ffb700; --on-fg: #000000; --hover-bg: #eeeeee; --hover-fg: #000000; --accent: #ffb700;
+  } }
+  /* a host page's own light/dark attribute, when it sets one */
+  :root[data-theme=light] {
+    color-scheme: light;
+    --paper: #eeeeee; --pane: #ffffff; --ink: #000000; --mute: #555555; --rule: #000000;
+    --hair: #bfbfbf; --field: #ffffff; --well: #999999; --blue: #002dce;
+    --on-bg: #000000; --on-fg: #ffffff; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #000000;
+  }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
+    --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
+    --on-bg: #ffb700; --on-fg: #000000; --hover-bg: #eeeeee; --hover-fg: #000000; --accent: #ffb700;
+  }
+  /* Theme chosen in Settings wins over all of the above */
   html:root[data-cx-theme=light] {
     color-scheme: light;
     --paper: #eeeeee; --pane: #ffffff; --ink: #000000; --mute: #555555; --rule: #000000;
     --hair: #bfbfbf; --field: #ffffff; --well: #999999; --blue: #002dce;
+    --on-bg: #000000; --on-fg: #ffffff; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #000000;
   }
   html:root[data-cx-theme=dark] {
     color-scheme: dark;
-    --paper: #222222; --pane: #141414; --ink: #eeeeee; --mute: #999999; --rule: #6e6e6e;
-    --hair: #3a3a3a; --field: #000000; --well: #2b2b2b; --blue: #7d95ff;
+    --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
+    --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
+    --on-bg: #ffb700; --on-fg: #000000; --hover-bg: #eeeeee; --hover-fg: #000000; --accent: #ffb700;
   }
   * { box-sizing: border-box; min-width: 0; }
   html, body { height: 100%; margin: 0; }
@@ -53,8 +64,8 @@
     height: var(--ch); padding: 0 7px; border: 1px solid var(--rule); background: var(--pane);
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; cursor: pointer;
   }
-  button:hover:not(:disabled) { background: var(--gold); color: #000; }
-  button.on { background: var(--ink); color: var(--paper); }
+  button:hover:not(:disabled) { background: var(--hover-bg); color: var(--hover-fg); }
+  button.on { background: var(--on-bg); color: var(--on-fg); }
   /* Joined controls overlap by 1px. Enabled ones paint above disabled / read-only
      neighbours so their dark edge is never covered by a lighter one. */
   button:not(:disabled), select, input:not(:disabled) { position: relative; z-index: 1; }
@@ -67,8 +78,8 @@
   input:disabled { border-color: var(--hair); }
   input[type=number] { text-align: right; -moz-appearance: textfield; appearance: textfield; }
   input[type=number]::-webkit-inner-spin-button { display: none; }
-  input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); height: var(--ch); }
-  input[type=checkbox] { accent-color: var(--ink); margin: 0 6px 0 0; }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); height: var(--ch); }
+  input[type=checkbox] { accent-color: var(--accent); margin: 0 6px 0 0; }
   .ro { display: inline-flex; align-items: center; justify-content: center; height: var(--ch); padding: 0 6px; border: 1px solid var(--hair); background: var(--field); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
   /* ---------- top bar ---------- */
@@ -94,7 +105,7 @@
   h2 span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mute); white-space: nowrap; }
   h2 span.hot { color: var(--blue); }
   #saveBtn:not(:disabled), #saveAllBtn:not(:disabled) { background: var(--green); color: #fff; }
-  #saveBtn:hover:not(:disabled), #saveAllBtn:hover:not(:disabled) { background: var(--gold); color: #000; }
+  #saveBtn:hover:not(:disabled), #saveAllBtn:hover:not(:disabled) { background: var(--hover-bg); color: var(--hover-fg); }
   .sec { border-bottom: 1px solid var(--rule); }
   .body { padding: 6px; display: grid; gap: 5px; }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -102,7 +113,7 @@
   .seg button { padding: 0 2px; }
   .tiles { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 1px 1px 0; }
   .tiles button { margin: 0 -1px -1px 0; padding: 0 2px; grid-column: span 3; }
-  #tools button:nth-child(-n+3), #effects button:nth-child(-n+3) { grid-column: span 2; }
+  #tools button, #effects button { grid-column: span 2; }
   .field { display: grid; grid-template-columns: 9ch 1fr 7ch; align-items: center; gap: 6px; }
   .field > label, .lab { color: var(--mute); white-space: nowrap; }
   .field input[type=number] { width: 100%; }
@@ -110,6 +121,7 @@
   .geom { display: grid; grid-template-columns: 2ch 1fr 2ch 1fr; gap: 4px 6px; align-items: center; }
   .geom input { width: 100%; }
   .swrow { display: grid; grid-template-columns: 9ch 1fr; gap: 6px; align-items: center; }
+  .swrow > input { width: 100%; }
   .sws { display: flex; gap: 0; align-items: center; }
   .sws > * + * { margin-left: -1px; }
   .sw { width: var(--ch); padding: 0; }
@@ -129,11 +141,11 @@
   td.n, th.n { text-align: right; }
   tr.row { cursor: pointer; }
   tr.row:hover td { background: var(--paper); }
-  tr.row.on td { background: var(--ink); color: var(--paper); }
+  tr.row.on td { background: var(--on-bg); color: var(--on-fg); }
   td.act { padding: 0; width: 1%; }
   td.act div { display: flex; }
   td.act button { width: var(--ch); padding: 0; border-width: 0 0 0 1px; border-color: var(--hair); }
-  tr.row.on td.act button { background: var(--ink); color: var(--paper); border-color: var(--mute); }
+  tr.row.on td.act button { background: var(--on-bg); color: var(--on-fg); border-color: var(--mute); }
   tr.row.on td.act button:hover { background: var(--hot); color: #000; }
   .empty-row { padding: 4px 6px; color: var(--mute); }
 
@@ -160,9 +172,9 @@
   body.dragging #viewport { outline: 3px solid var(--hot); outline-offset: -3px; }
 
   /* ---------- busy indicator: moving stripes, runs on the compositor so it keeps moving while the model computes ---------- */
-  .busybar { height: 8px; overflow: hidden; border: 1px solid var(--rule); background: var(--ink); }
+  .busybar { height: 8px; overflow: hidden; border: 1px solid var(--rule); background: #000; }
   .busybar i { display: block; height: 100%; width: calc(100% + 46px); will-change: transform;
-    background: repeating-linear-gradient(-45deg, var(--ink) 0 8px, var(--gold) 8px 16px);
+    background: repeating-linear-gradient(-45deg, #000 0 8px, var(--gold) 8px 16px);
     animation: stripes .5s linear infinite; }
   @keyframes stripes { from { transform: translateX(-22.63px); } to { transform: translateX(0); } }
   @media (prefers-reduced-motion: reduce) { .busybar i { animation: none; } }
@@ -265,6 +277,7 @@
           <button data-tool="rect" title="Rectangle (R)">Rect (R)</button>
           <button data-tool="ellipse" title="Ellipse (E)">Ellipse (E)</button>
           <button data-tool="brush" title="Freehand brush (B)">Brush (B)</button>
+          <button data-tool="poly" title="Lasso / polygon (L): click to add points, or press and drag to trace freehand. Double-click, Enter or the first point closes it; Esc cancels.">Lasso (L)</button>
           <button data-tool="stamp" title="Stamp: the cursor previews the region; click places it; wheel resizes (S)">Stamp (S)</button>
         </div>
         <div class="stamp hidden" id="stampRow">
@@ -290,11 +303,28 @@
           <button data-effect="bar" title="3">Bar (3)</button>
           <button data-effect="noise" title="4">Static (4)</button>
           <button data-effect="keep" title="Keep (5): shows the original image inside the region, undoing any censoring beneath it">Keep (5)</button>
+          <button data-effect="sticker" title="Sticker (6): a shape, emoji or image placed over the region. It covers only its own silhouette.">Sticker (6)</button>
         </div>
         <div class="field" id="amountRow">
           <label for="amountN" id="amountLabel">Amount</label>
           <input type="range" id="amount" min="2" max="200" value="16" tabindex="-1">
           <input type="number" id="amountN" min="2" max="200" value="16">
+        </div>
+        <div class="seg hidden" id="stickerKind">
+          <button data-k="star">Star</button>
+          <button data-k="heart">Heart</button>
+          <button data-k="cross">X</button>
+          <button data-k="emoji">Emoji</button>
+          <button data-k="image">Image</button>
+        </div>
+        <div class="swrow hidden" id="emojiRow">
+          <label class="lab" for="emojiIn">Emoji</label>
+          <input type="text" id="emojiIn" maxlength="12" title="Type or paste one emoji">
+        </div>
+        <button class="hidden" id="stickerImgBtn" title="Pick an image (PNG with transparency works best) to use as the sticker">Choose sticker image</button>
+        <div class="swrow hidden" id="textRow">
+          <label class="lab" for="barText">Text</label>
+          <input type="text" id="barText" maxlength="40" placeholder="none" spellcheck="false" title="Label drawn on the bar, sized to fit, e.g. CENSORED">
         </div>
         <div class="swrow hidden" id="colorRow">
           <span class="lab">Colour</span>
@@ -330,6 +360,11 @@
           <label class="lab" for="gy">Y</label><input type="number" id="gy" disabled>
           <label class="lab" for="gw">W</label><input type="number" id="gw" disabled>
           <label class="lab" for="gh">H</label><input type="number" id="gh" disabled>
+        </div>
+        <div class="field">
+          <label for="rotN" title="Degrees. Also: drag the round handle above a selected region (Shift = 15 degree steps).">Rotate</label>
+          <input type="range" id="rot" min="-180" max="180" value="0" tabindex="-1">
+          <input type="number" id="rotN" min="-180" max="180" value="0">
         </div>
         <div class="seg">
           <button id="dupBtn" title="Ctrl+D" disabled>Duplicate</button>
@@ -395,6 +430,21 @@
     </div>
 
     <div class="sec">
+      <h2>Export</h2>
+      <div class="body">
+        <div class="swrow">
+          <label class="lab" for="expName">File name</label>
+          <input type="text" id="expName" spellcheck="false" title="Tokens: {name} = original file name, {n} = position in the queue, {date} = today as YYYYMMDD">
+        </div>
+        <div class="swrow">
+          <label class="lab" for="expMax" title="Longest side in pixels">Max px</label>
+          <input type="number" id="expMax" min="0" placeholder="original size" title="Longest side in pixels. Empty = original size. Never enlarges.">
+        </div>
+        <p class="note" id="expNote"></p>
+      </div>
+    </div>
+
+    <div class="sec">
       <h2>Settings</h2>
       <div class="body">
         <div class="swrow">
@@ -413,15 +463,15 @@
       <h2>Keys</h2>
       <div class="body">
         <dl class="keys">
-          <dt>V R E B S</dt><dd>select, rect, ellipse, brush, stamp</dd>
+          <dt>V R E B L S</dt><dd>select, rect, ellipse, brush, lasso, stamp</dd>
           <dt>Wheel</dt><dd>stamp / brush size; over the selection: resize it (Shift = W, Alt = H); over a slider or number: adjust it</dd>
           <dt>X</dt><dd>swap stamp W/H</dd>
-          <dt>1 2 3 4 5</dt><dd>blur, pixelate, bar, static, keep</dd>
+          <dt>1 2 3 4 5 6</dt><dd>blur, pixelate, bar, static, keep, sticker</dd>
           <dt>W</dt><dd>cover the whole image</dd>
           <dt>Q</dt><dd>quick mode on/off</dd>
           <dt>D</dt><dd>auto-detect in this file</dd>
           <dt>N P</dt><dd>next / previous file</dd>
-          <dt>Enter</dt><dd>next file (quick mode)</dd>
+          <dt>Enter</dt><dd>close lasso; next file (quick mode)</dd>
           <dt>Right-click</dt><dd>delete region (quick / stamp)</dd>
           <dt>[ ]</dt><dd>brush size</dd>
           <dt>{ }</dt><dd>feather</dd>
@@ -453,6 +503,7 @@
 
 <input type="file" id="file" accept="image/*" multiple hidden>
 <input type="file" id="modelFile" accept=".onnx" hidden>
+<input type="file" id="stickerFile" accept="image/*" hidden>
 
 <script>
 (() => {
@@ -475,9 +526,10 @@ const EFFECTS = {
   pixelate: { label: 'Pixelate', short: 'PIXL', amountLabel: 'Block px',  min: 2, max: 200 },
   bar:      { label: 'Bar',      short: 'BAR' },
   noise:    { label: 'Static',   short: 'STAT', amountLabel: 'Grain px',  min: 1, max: 60 },
-  keep:     { label: 'Keep',     short: 'KEEP' },   // restores the original pixels (a hole in what lies beneath)
+  keep:     { label: 'Keep',     short: 'KEEP' },
+  sticker:  { label: 'Sticker',  short: 'STKR' },   // shape, emoji or image drawn over the region's box   // restores the original pixels (a hole in what lies beneath)
 };
-const SHAPE_SHORT = { rect: 'RECT', ellipse: 'ELLP', brush: 'BRSH' };
+const SHAPE_SHORT = { rect: 'RECT', ellipse: 'ELLP', brush: 'BRSH', poly: 'POLY' };
 
 const S = {
   docs: [], cur: -1,       // file queue; docs[cur] is on screen
@@ -485,8 +537,9 @@ const S = {
   regions: [], selected: null,
   hcur: '[]', past: [], future: [],
   tool: 'rect', quick: false, carry: false,
-  defaults: { effect: 'blur', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0 },
-  stamp: { shape: 'rect', w: 120, h: 120, seed: 1 }, ghost: null, marquee: null, outlines: true, // ghost = live stamp preview, never saved
+  defaults: { effect: 'blur', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0,
+    text: '', sticker: { kind: 'shape', name: 'star' }, emoji: '\u{1F648}', stickerImg: null },
+  stamp: { shape: 'rect', w: 120, h: 120, rot: 0, seed: 1 }, ghost: null, marquee: null, outlines: true, draft: null, // draft = lasso being traced // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
 };
 let nextId = 1, nextDoc = 1, pasteN = 1;
@@ -650,44 +703,139 @@ function fxBar(bb, color) {
 }
 
 /* ------------------------------------------------------------ geometry */
+// A region is a box (x, y, w, h) holding a shape, optionally rotated by `rot`
+// degrees about the box centre. Brush and lasso regions also carry points.
+const rad = (r) => (r.rot || 0) * Math.PI / 180;
+const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+function rotPt(p, c, a) { const s = Math.sin(a), k = Math.cos(a), dx = p.x - c.x, dy = p.y - c.y; return { x: c.x + dx * k - dy * s, y: c.y + dx * s + dy * k }; }
+// a pointer position expressed in the region's own, unrotated frame
+const toLocal = (r, p) => (r.rot ? rotPt(p, centre(r), -rad(r)) : p);
+// axis-aligned bounds of a (possibly rotated) region
+function aabb(r) {
+  if (!r.rot) return { x: r.x, y: r.y, w: r.w, h: r.h };
+  const a = rad(r), s = Math.abs(Math.sin(a)), k = Math.abs(Math.cos(a));
+  const w = r.w * k + r.h * s, h = r.w * s + r.h * k, c = centre(r);
+  return { x: c.x - w / 2, y: c.y - h / 2, w, h };
+}
 // Integer pixel box of a region, grown by `pad`, clipped to a W x H image.
 function intBox(r, W, H, pad = 0) {
-  const x0 = Math.max(0, Math.floor(r.x - pad)), y0 = Math.max(0, Math.floor(r.y - pad));
-  const x1 = Math.min(W, Math.ceil(r.x + r.w + pad)), y1 = Math.min(H, Math.ceil(r.y + r.h + pad));
+  const b = aabb(r);
+  const x0 = Math.max(0, Math.floor(b.x - pad)), y0 = Math.max(0, Math.floor(b.y - pad));
+  const x1 = Math.min(W, Math.ceil(b.x + b.w + pad)), y1 = Math.min(H, Math.ceil(b.y + b.h + pad));
   if (x1 - x0 < 1 || y1 - y0 < 1) return null;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+// recompute the box of a points-based region (brush stroke or lasso)
 function brushBounds(r) {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
   for (const [x, y] of r.points) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; }
-  const h = r.size / 2;
-  r.x = a - h; r.y = b - h; r.w = c - a + r.size; r.h = d - b + r.size;
+  const h = r.shape === 'brush' ? r.size / 2 : 0;
+  r.x = a - h; r.y = b - h; r.w = c - a + h * 2; r.h = d - b + h * 2;
 }
 
 // Paint a region's shape (opaque), offset by dx/dy and grown outward by `grow`.
 function fillShape(c, r, dx, dy, grow) {
-  c.fillStyle = '#000'; c.strokeStyle = '#000';
+  c.save();
+  if (r.rot) { const m = centre(r); c.translate(m.x + dx, m.y + dy); c.rotate(rad(r)); c.translate(-(m.x + dx), -(m.y + dy)); }
+  c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineCap = 'round'; c.lineJoin = 'round';
   if (r.shape === 'ellipse') {
     c.beginPath();
     c.ellipse(r.x + r.w / 2 + dx, r.y + r.h / 2 + dy, Math.max(.1, r.w / 2 + grow), Math.max(.1, r.h / 2 + grow), 0, 0, Math.PI * 2);
     c.fill();
   } else if (r.shape === 'brush') {
     const p = r.points, lw = r.size + grow * 2;
-    if (p.length === 1) { c.beginPath(); c.arc(p[0][0] + dx, p[0][1] + dy, lw / 2, 0, Math.PI * 2); c.fill(); return; }
-    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = lw;
+    if (p.length === 1) { c.beginPath(); c.arc(p[0][0] + dx, p[0][1] + dy, lw / 2, 0, Math.PI * 2); c.fill(); }
+    else {
+      c.lineWidth = lw;
+      c.beginPath(); c.moveTo(p[0][0] + dx, p[0][1] + dy);
+      for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] + dx, p[i][1] + dy);
+      c.stroke();
+    }
+  } else if (r.shape === 'poly') {
+    const p = r.points;
     c.beginPath(); c.moveTo(p[0][0] + dx, p[0][1] + dy);
     for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] + dx, p[i][1] + dy);
-    c.stroke();
+    c.closePath(); c.fill();
+    if (grow > 0) { c.lineWidth = grow * 2; c.stroke(); }
   } else {
     c.fillRect(r.x + dx - grow, r.y + dy - grow, r.w + grow * 2, r.h + grow * 2);
   }
+  c.restore();
+}
+
+/* --- text on bars --- */
+const TEXT_FONT = '"Arial Black", "Helvetica Neue", Arial, Helvetica, sans-serif';
+function contrastOf(hex) {
+  const n = parseInt(String(hex).slice(1), 16) || 0;
+  return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150 ? '#000' : '#fff';
+}
+// centred label, sized to fit the region's box, drawn in the region's rotated frame
+function drawBarText(c, r, dx, dy) {
+  const t = String(r.text || '').trim(); if (!t) return;
+  c.save();
+  const m = centre(r); c.translate(m.x + dx, m.y + dy); if (r.rot) c.rotate(rad(r));
+  c.font = `900 100px ${TEXT_FONT}`;
+  const size = Math.min(r.h * .62, 100 * (r.w * .9) / (c.measureText(t).width || 1));
+  if (size >= 2) {
+    c.font = `900 ${size}px ${TEXT_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = contrastOf(r.color); c.fillText(t, 0, size * .05);
+  }
+  c.restore();
+}
+
+/* --- stickers --- */
+const stickerImgs = new Map();   // id -> canvas, for image stickers (kept for this visit)
+let nextSticker = 1;
+const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+const unitPaths = {};
+function unitPath(name) {       // shape outlines in a 1 x 1 box
+  if (unitPaths[name]) return unitPaths[name];
+  const P = new Path2D();
+  if (name === 'heart') {
+    P.moveTo(.5, 1); P.bezierCurveTo(.5, 1, 0, .62, 0, .3); P.bezierCurveTo(0, .1, .14, 0, .28, 0); P.bezierCurveTo(.4, 0, .5, .09, .5, .2);
+    P.bezierCurveTo(.5, .09, .6, 0, .72, 0); P.bezierCurveTo(.86, 0, 1, .1, 1, .3); P.bezierCurveTo(1, .62, .5, 1, .5, 1); P.closePath();
+  } else if (name === 'cross') {
+    const t = .17;
+    [[0, t], [t, 0], [.5, .5 - t], [1 - t, 0], [1, t], [.5 + t, .5], [1, 1 - t], [1 - t, 1], [.5, .5 + t], [t, 1], [0, 1 - t], [.5 - t, .5]]
+      .forEach(([x, y], i) => (i ? P.lineTo(x, y) : P.moveTo(x, y)));
+    P.closePath();
+  } else {                       // five-point star, stretched to fill the box
+    const pts = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .42 : 1; pts.push([Math.cos(a) * q, Math.sin(a) * q]); }
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    pts.forEach(([x, y], i) => (i ? P.lineTo((x - x0) / w, (y - y0) / h) : P.moveTo((x - x0) / w, (y - y0) / h)));
+    P.closePath();
+  }
+  return (unitPaths[name] = P);
+}
+const stickerName = (st) => (!st ? 'STAR' : st.kind === 'emoji' ? 'EMOJI' : st.kind === 'image' ? 'IMAGE' : st.name === 'cross' ? 'X' : st.name.toUpperCase());
+
+function drawSticker(c, r) {
+  const st = r.sticker || { kind: 'shape', name: 'star' };
+  c.save();
+  const m = centre(r); c.translate(m.x, m.y); if (r.rot) c.rotate(rad(r));
+  if (st.kind === 'emoji') {
+    c.font = `100px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#000';
+    const mt = c.measureText(st.ch || ' '), asc = mt.actualBoundingBoxAscent || 80, desc = mt.actualBoundingBoxDescent || 20;
+    const k = Math.min(r.w / (mt.width || 100), r.h / (asc + desc));
+    c.scale(k, k); c.fillText(st.ch || '', 0, (asc - desc) / 2);
+  } else if (st.kind === 'image') {
+    const im = stickerImgs.get(st.img);
+    if (im) { const k = Math.min(r.w / im.width, r.h / im.height); c.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); }
+    else { c.fillStyle = '#777'; c.fillRect(-r.w / 2, -r.h / 2, r.w, r.h); }   // image no longer available
+  } else {
+    c.translate(-r.w / 2, -r.h / 2); c.scale(Math.max(.01, r.w), Math.max(.01, r.h));
+    c.fillStyle = r.color; c.fill(unitPath(st.name));
+  }
+  c.restore();
 }
 
 // Draw one region's effect onto context c (reads c's current pixels).
 // Feather F extends the effect outward by up to F px with a soft falloff;
 // the drawn shape itself is then stamped at full strength on top.
 function drawRegion(c, r, src) {
+  if (r.effect === 'sticker') { drawSticker(c, r); return; }
   const W = c.canvas.width, H = c.canvas.height;
   const F = Math.max(0, r.feather || 0);
   const bb = intBox(r, W, H, F);
@@ -697,12 +845,12 @@ function drawRegion(c, r, src) {
   else if (r.effect === 'pixelate') e = fxPixelate(c.canvas, bb, r.amount);
   else if (r.effect === 'noise') e = fxNoise(bb, r.amount, r.seed);
   else if (r.effect === 'keep' && src) { e = mk(bb.w, bb.h); e.getContext('2d').drawImage(src, bb.x, bb.y, bb.w, bb.h, 0, 0, bb.w, bb.h); }
-  else e = fxBar(bb, r.color);
+  else { e = fxBar(bb, r.color); if (r.text) drawBarText(e.getContext('2d'), r, -bb.x, -bb.y); }
 
   if (F > 0) {
     // mask is built unclipped so the falloff isn't cut at the image border
-    const ux = Math.floor(r.x - F), uy = Math.floor(r.y - F);
-    const m = mk(Math.ceil(r.x + r.w + F) - ux, Math.ceil(r.y + r.h + F) - uy);
+    const u = aabb(r), ux = Math.floor(u.x - F), uy = Math.floor(u.y - F);
+    const m = mk(Math.ceil(u.x + u.w + F) - ux, Math.ceil(u.y + u.h + F) - uy);
     fillShape(m.getContext('2d'), r, -ux, -uy, F / 2);
     const mask = blurCanvas(m, F / 4);
     const soft = mk(bb.w, bb.h), sc = soft.getContext('2d');
@@ -711,7 +859,7 @@ function drawRegion(c, r, src) {
     sc.drawImage(mask, ux - bb.x, uy - bb.y);
     c.drawImage(soft, bb.x, bb.y);
   }
-  if (F > 0 || r.shape !== 'rect') {
+  if (F > 0 || r.shape !== 'rect' || r.rot) {
     const ec = e.getContext('2d');
     ec.globalCompositeOperation = 'destination-in';
     fillShape(ec, r, -bb.x, -bb.y, 0);
@@ -720,13 +868,23 @@ function drawRegion(c, r, src) {
 }
 
 function hitRegion(r, p, slop = 0) {
-  if (r.shape === 'rect') return p.x >= r.x - slop && p.x <= r.x + r.w + slop && p.y >= r.y - slop && p.y <= r.y + r.h + slop;
+  p = toLocal(r, p);
+  if (r.shape === 'rect' || r.effect === 'sticker') return p.x >= r.x - slop && p.x <= r.x + r.w + slop && p.y >= r.y - slop && p.y <= r.y + r.h + slop;
   if (r.shape === 'ellipse') {
     const rx = r.w / 2 + slop, ry = r.h / 2 + slop;
     const dx = (p.x - (r.x + r.w / 2)) / rx, dy = (p.y - (r.y + r.h / 2)) / ry;
     return dx * dx + dy * dy <= 1;
   }
-  const lim = r.size / 2 + slop, pts = r.points;
+  const pts = r.points;
+  if (r.shape === 'poly') {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > p.y) !== (yj > p.y) && p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  const lim = r.size / 2 + slop;
   if (pts.length === 1) return Math.hypot(p.x - pts[0][0], p.y - pts[0][1]) <= lim;
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
@@ -736,29 +894,35 @@ function hitRegion(r, p, slop = 0) {
   }
   return false;
 }
-const inBox = (r, p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+const inBox = (r, p) => { p = toLocal(r, p); return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; };
 
+// Handles live in the region's own frame; 'rot' is the round rotate handle above the box.
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const rotGap = () => 24 / S.scale;
 function handlePos(r, h) {
+  if (h === 'rot') return { x: r.x + r.w / 2, y: r.y - rotGap() };
   const x = h.includes('w') ? r.x : h.includes('e') ? r.x + r.w : r.x + r.w / 2;
   const y = h.includes('n') ? r.y : h.includes('s') ? r.y + r.h : r.y + r.h / 2;
   return { x, y };
 }
 function hitHandle(r, p) {
-  const tol = 9 / S.scale;
-  for (const h of HANDLES) {
+  const tol = 9 / S.scale, q0 = toLocal(r, p);
+  for (const h of ['rot', ...HANDLES]) {
     const q = handlePos(r, h);
-    if (Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol) return h;
+    if (Math.abs(q0.x - q.x) <= tol && Math.abs(q0.y - q.y) <= tol) return h;
   }
   return null;
 }
 
 function moveTo(r, o, dx, dy) {
   r.x = o.x + dx; r.y = o.y + dy;
-  if (r.shape === 'brush') r.points = o.points.map(([x, y]) => [x + dx, y + dy]);
+  if (o.points) r.points = o.points.map(([x, y]) => [x + dx, y + dy]);
 }
 
-function resizeTo(r, o, h, p, keepRatio) {
+// Drag handle h of region r (o = its state when the drag began) to p.
+// p is in image space unless isLocal; the opposite edge stays put, also when rotated.
+function resizeTo(r, o, h, p, keepRatio, isLocal) {
+  if (!isLocal) p = toLocal(o, p);
   let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
   if (h.includes('w')) x0 = p.x; if (h.includes('e')) x1 = p.x;
   if (h.includes('n')) y0 = p.y; if (h.includes('s')) y1 = p.y;
@@ -769,16 +933,21 @@ function resizeTo(r, o, h, p, keepRatio) {
     if (h.includes('w')) x0 = x1 - w; else x1 = x0 + w;
     if (h.includes('n')) y0 = y1 - hh; else y1 = y0 + hh;
   }
-  const nx = Math.min(x0, x1), ny = Math.min(y0, y1);
+  let nx = Math.min(x0, x1), ny = Math.min(y0, y1);
   const nw = Math.max(1, Math.abs(x1 - x0)), nh = Math.max(1, Math.abs(y1 - y0));
-  if (r.shape === 'brush') {
-    // scale the stroke's centre-line; the brush width stays the same
-    const half = o.size / 2;
-    const ix = o.x + half, iy = o.y + half, iw = Math.max(1e-6, o.w - o.size), ih = Math.max(1e-6, o.h - o.size);
-    const tx = nx + half, ty = ny + half, tw = Math.max(0, nw - o.size), th = Math.max(0, nh - o.size);
+  if (o.rot) {
+    // the new box was worked out in the old frame; put its centre where that frame says it is
+    const cl = { x: nx + nw / 2, y: ny + nh / 2 }, cw = rotPt(cl, centre(o), rad(o));
+    nx += cw.x - cl.x; ny += cw.y - cl.y;
+  }
+  if (o.points) {
+    // scale the points; a brush stroke keeps its width
+    const size = o.shape === 'brush' ? o.size : 0, half = size / 2;
+    const ix = o.x + half, iy = o.y + half, iw = Math.max(1e-6, o.w - size), ih = Math.max(1e-6, o.h - size);
+    const tx = nx + half, ty = ny + half, tw = Math.max(0, nw - size), th = Math.max(0, nh - size);
     const fx = x1 < x0, fy = y1 < y0;
     r.points = o.points.map(([x, y]) => {
-      let u = o.w - o.size > 0 ? (x - ix) / iw : .5, v = o.h - o.size > 0 ? (y - iy) / ih : .5;
+      let u = o.w - size > 0 ? (x - ix) / iw : .5, v = o.h - size > 0 ? (y - iy) / ih : .5;
       if (fx) u = 1 - u; if (fy) v = 1 - v;
       return [tx + u * tw, ty + v * th];
     });
@@ -796,7 +965,7 @@ function scaleRegions(regs, fw, fh, tw, th) {
       r.x *= kx; r.y *= ky; r.w *= kx; r.h *= ky;
       r.feather = Math.round((r.feather || 0) * k);
       if (EFFECTS[r.effect].min) r.amount = clamp(Math.round(r.amount * k), EFFECTS[r.effect].min, EFFECTS[r.effect].max);
-      if (r.shape === 'brush') { r.size = Math.max(1, r.size * k); r.points = r.points.map(([x, y]) => [x * kx, y * ky]); brushBounds(r); }
+      if (r.points) { if (r.shape === 'brush') r.size = Math.max(1, r.size * k); r.points = r.points.map(([x, y]) => [x * kx, y * ky]); brushBounds(r); }
     }
     return r;
   });
@@ -851,11 +1020,14 @@ function schedule(fromId) {
 }
 function refreshNow() { renderAll(); drawOverlay(); }
 
+const rotAttr = (r) => (r.rot ? ` transform="rotate(${r.rot} ${r.x + r.w / 2} ${r.y + r.h / 2})"` : '');
 function outlineSvg(r, color, dash, grow = 0) {
-  const common = `fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${dash ? `stroke-dasharray="${dash}"` : ''}`;
+  const common = `fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${dash ? `stroke-dasharray="${dash}"` : ''}${rotAttr(r)}`;
   const x = r.x - grow, y = r.y - grow, w = r.w + grow * 2, h = r.h + grow * 2;
+  if (r.effect === 'sticker') return `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
   if (r.shape === 'ellipse') return `<ellipse cx="${x + w / 2}" cy="${y + h / 2}" rx="${w / 2}" ry="${h / 2}" ${common}/>`;
   if (r.shape === 'brush') return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r.size / 2 + grow}" ${common}/>`;
+  if (r.shape === 'poly') return `<polygon points="${r.points.map(q => q.join(',')).join(' ')}" ${common}/>`;
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
 }
 
@@ -866,22 +1038,32 @@ function drawOverlay() {
   for (const r of S.regions) if (!S.multi.has(r.id)) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
   const s = single();
   if (s) {
-    if (s.feather > 0) html += outlineSvg(s, '#ff4136', '1 4', s.feather);
-    if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="#ff4136" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    if (s.feather > 0 && s.effect !== 'sticker') html += outlineSvg(s, '#ff4136', '1 4', s.feather);
     html += outlineSvg(s, '#ff4136', '');
-    const hs = 8 * k;
+    html += `<g${rotAttr(s)}>`;
+    if (s.shape !== 'rect' && s.effect !== 'sticker') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="#ff4136" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    const hs = 8 * k, rp = handlePos(s, 'rot');
+    html += `<line x1="${rp.x}" y1="${s.y}" x2="${rp.x}" y2="${rp.y}" stroke="#ff4136" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    html += `<circle cx="${rp.x}" cy="${rp.y}" r="${hs * .6}" fill="#fff" stroke="#ff4136" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     for (const h of HANDLES) {
       const q = handlePos(s, h);
       html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#ff4136" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     }
+    html += '</g>';
   } else if (S.multi.size > 1) {
     for (const r of selRegs()) html += outlineSvg(r, '#ff4136', '');
   }
   const mq = S.marquee;
   if (mq) html += `<rect x="${mq.x}" y="${mq.y}" width="${mq.w}" height="${mq.h}" fill="rgba(0,45,206,.12)" stroke="#002dce" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  const d = S.draft;
+  if (d) {
+    const pts = d.points.concat(d.cursor && !d.free ? [[d.cursor.x, d.cursor.y]] : []);
+    html += `<polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="rgba(255,65,54,.15)" stroke="#ff4136" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    html += `<circle cx="${d.points[0][0]}" cy="${d.points[0][1]}" r="${5 * k}" fill="#fff" stroke="#ff4136" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  }
   const g = S.ghost;
   if (g) {
-    if (g.feather > 0) html += outlineSvg(g, '#ff4136', '1 4', g.feather);
+    if (g.feather > 0 && g.effect !== 'sticker') html += outlineSvg(g, '#ff4136', '1 4', g.feather);
     html += outlineSvg(g, '#ff4136', '');
   }
   regionsG.innerHTML = html;
@@ -950,7 +1132,7 @@ async function openDoc(i, opts = {}) {
   const prev = doc();
   stash();
   S.cur = S.docs.indexOf(d); S.img = c; S.W = c.width; S.H = c.height;
-  S.regions = d.regions; S.hcur = d.hcur; S.past = d.past; S.future = d.future; S.selected = null; S.ghost = null;
+  S.regions = d.regions; S.hcur = d.hcur; S.past = d.past; S.future = d.future; S.selected = null; S.ghost = null; S.draft = null;
   canvas.width = S.W; canvas.height = S.H;
   overlay.setAttribute('viewBox', `0 0 ${S.W} ${S.H}`);
   stage.classList.remove('hidden'); $('#empty').classList.add('hidden');
@@ -1041,12 +1223,36 @@ async function saveBlob(blob, filename) {
 
 const fmt = () => { const type = $('#format').value; return { type, q: clamp(+$('#quality').value || 92, 40, 100) / 100, ext: type === 'image/jpeg' ? 'jpg' : type.split('/')[1] }; };
 
+// Export settings (remembered in this browser)
+const exp = { name: '{name}-censored', max: 0 };
+try { exp.name = localStorage.getItem('cx1.expName') || exp.name; exp.max = +localStorage.getItem('cx1.expMax') || 0; } catch { /* storage unavailable */ }
+function exportName(d, ext) {
+  const t = new Date(), date = `${t.getFullYear()}${pad2(t.getMonth() + 1)}${pad2(t.getDate())}`;
+  const n = String(S.docs.indexOf(d) + 1).padStart(Math.max(2, String(S.docs.length).length), '0');
+  let base = (exp.name.trim() || '{name}-censored').replace(/\{name\}/g, d.name).replace(/\{n\}/g, n).replace(/\{date\}/g, date);
+  base = base.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '').trim() || 'image';
+  return `${base}.${ext}`;
+}
+function exportSize(w, h) {
+  const m = Math.max(w, h);
+  if (!(exp.max >= 16) || m <= exp.max) return { w, h };
+  return { w: Math.max(1, Math.round(w * exp.max / m)), h: Math.max(1, Math.round(h * exp.max / m)) };
+}
+
 async function renderBlob(d, type, q) {
   const isCur = d === doc();
   const src = isCur ? S.img : await decode(d);
-  const c = mk(src.width, src.height), cc = c.getContext('2d', { willReadFrequently: true });
+  let c = mk(src.width, src.height);
+  const cc = c.getContext('2d', { willReadFrequently: true });
   if (type === 'image/jpeg') { cc.fillStyle = '#fff'; cc.fillRect(0, 0, c.width, c.height); }
   composite(cc, src, isCur ? S.regions : d.regions);
+  const to = exportSize(c.width, c.height);
+  while (c.width > to.w) {       // shrink by halves for a cleaner result, then to the exact size
+    const nw = Math.max(to.w, Math.ceil(c.width / 2)), nh = nw === to.w ? to.h : Math.max(to.h, Math.ceil(c.height / 2));
+    const s2 = mk(nw, nh), sc = s2.getContext('2d');
+    sc.imageSmoothingQuality = 'high'; sc.drawImage(c, 0, 0, nw, nh);
+    c = s2;
+  }
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), type, q));
 }
 
@@ -1055,11 +1261,20 @@ async function saveCurrent() {
   S.busy = true;
   try {
     const { type, q, ext } = fmt();
-    const name = `${d.name}-censored.${ext}`;
+    const name = exportName(d, ext);
     const blob = await renderBlob(d, type, q);
     if (await saveBlob(blob, name)) { d.saved = true; msg(`Saved ${name} (${(blob.size / 1024).toFixed(0)} KB, ${S.regions.length} regions).`); }
   } catch { msg('Export failed.'); }
   S.busy = false; updateUI();
+}
+
+function updateExport() {
+  if (document.activeElement !== $('#expName')) $('#expName').value = exp.name;
+  if (document.activeElement !== $('#expMax')) $('#expMax').value = exp.max >= 16 ? exp.max : '';
+  const d = doc(), { ext } = fmt();
+  if (!d) { $('#expNote').textContent = 'Tokens: {name} {n} {date}'; return; }
+  const to = exportSize(S.W, S.H);
+  $('#expNote').textContent = `${exportName(d, ext)}, ${to.w}x${to.h}` + (to.w !== S.W ? ` (from ${S.W}x${S.H})` : '');
 }
 
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -1107,8 +1322,9 @@ async function saveAll() {
     await new Promise(r => setTimeout(r));
     try {
       const blob = await renderBlob(d, type, q);
-      let name = `${d.name}-censored.${ext}`;
-      for (let k = 2; used.has(name.toLowerCase()); k++) name = `${d.name}-censored-${k}.${ext}`;
+      const first = exportName(d, ext), stem = first.slice(0, -(ext.length + 1));
+      let name = first;
+      for (let k = 2; used.has(name.toLowerCase()); k++) name = `${stem}-${k}.${ext}`;
       used.add(name.toLowerCase());
       entries.push({ name, data: new Uint8Array(await blob.arrayBuffer()), d });
       if (!(d === doc() ? S.regions : d.regions).length) bare++;
@@ -1373,16 +1589,36 @@ function newRegion(shape, p) {
     seed: (Math.random() * 2 ** 31) | 0,
     x: p.x, y: p.y, w: 0, h: 0,
   };
+  Object.assign(r, effectExtras(eff));
   if (shape === 'brush') { r.size = S.defaults.brush; r.points = [[p.x, p.y]]; brushBounds(r); }
   return r;
 }
+// per-effect fields a new region starts with
+function effectExtras(eff) {
+  if (eff === 'bar' && S.defaults.text) return { text: S.defaults.text };
+  if (eff === 'sticker') return { sticker: clone(S.defaults.sticker) };
+  return {};
+}
+
+// --- lasso: click to add points, or press and drag to trace freehand ---
+function closePoly() {
+  const d = S.draft; S.draft = null;
+  if (!d || d.points.length < 3) { drawOverlay(); msg('Lasso cancelled: it needs at least 3 points.'); return; }
+  const r = newRegion('poly', { x: d.points[0][0], y: d.points[0][1] });
+  r.points = d.points; brushBounds(r);
+  if (r.w * S.scale < 3 || r.h * S.scale < 3) { drawOverlay(); return; }
+  S.regions.push(r); S.selected = S.quick ? null : r.id; S.ghost = null;
+  refreshNow(); commit();
+}
+function cancelDraft() { if (S.draft) { S.draft = null; drawOverlay(); } }
 
 const drawTool = () => S.tool === 'select' ? 'rect' : S.tool;
 
 function makeStamp(p) {
   const eff = S.defaults.effect, st = S.stamp;
   return { id: 0, shape: st.shape, effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color,
-    feather: S.defaults.feather, seed: st.seed, x: p.x - st.w / 2, y: p.y - st.h / 2, w: st.w, h: st.h };
+    feather: S.defaults.feather, seed: st.seed, x: p.x - st.w / 2, y: p.y - st.h / 2, w: st.w, h: st.h,
+    ...(st.rot ? { rot: st.rot } : {}), ...effectExtras(eff) };
 }
 // Recompute the stamp preview from the last pointer position and current settings.
 function ghostRefresh() {
@@ -1404,7 +1640,7 @@ function setStampSize(w, h) {
 // on the shape itself with rect/ellipse, never with the brush (keep painting)
 function canGrab(s, p) {
   if (S.tool === 'select') return inBox(s, p);
-  if (S.tool === 'brush') return false;
+  if (S.tool === 'brush' || S.tool === 'poly') return false;
   return hitRegion(s, p, 4 / S.scale);
 }
 const startEdit = (r, d) => { drag = { ...d, id: r.id, orig: clone(r) }; };
@@ -1435,10 +1671,20 @@ stage.addEventListener('pointerdown', (e) => {
     return;
   }
 
+  if (S.tool === 'poly') {
+    const d = S.draft, near = (q) => Math.hypot(q[0] - p.x, q[1] - p.y) * S.scale < 9;
+    if (!d) { S.draft = { points: [[p.x, p.y]], cursor: p }; S.selected = null; drag = { mode: 'poly', fresh: true, start: p }; }
+    else if (d.points.length >= 3 && near(d.points[0])) { closePoly(); return; }
+    else { if (!near(d.points[d.points.length - 1])) d.points.push([p.x, p.y]); drag = { mode: 'poly' }; }
+    drawOverlay(); updateUI();
+    return;
+  }
+
   if (!S.quick) {
     const one = single();
     if (one) {
       const h = hitHandle(one, p);
+      if (h === 'rot') { startEdit(one, { mode: 'rotate', start: p }); return; }
       if (h) { startEdit(one, { mode: 'resize', handle: h, start: p }); return; }
     }
     if (S.tool === 'select') {
@@ -1489,7 +1735,23 @@ window.addEventListener('pointermove', (e) => {
   $('#stXY').textContent = inside ? `${Math.round(p.x)},${Math.round(p.y)}` : '--';
   if (!drag) updateHoverCursor(p);
   updateCursorCircle(p);
-  if (!drag) { if (S.tool === 'stamp' || S.ghost) ghostRefresh(); return; }
+  if (!drag) {
+    if (S.draft) { S.draft.cursor = p; drawOverlay(); }
+    if (S.tool === 'stamp' || S.ghost) ghostRefresh();
+    return;
+  }
+  if (drag.mode === 'poly') {
+    const d = S.draft; if (!d) return;
+    d.cursor = p;
+    if (drag.fresh) {            // press-and-drag from the first point = freehand trace
+      const last = d.points[d.points.length - 1];
+      if (d.free || Math.hypot(p.x - drag.start.x, p.y - drag.start.y) * S.scale > 8) {
+        d.free = true;
+        if (Math.hypot(p.x - last[0], p.y - last[1]) * S.scale >= 3) d.points.push([p.x, p.y]);
+      }
+    }
+    drawOverlay(); return;
+  }
 
   if (drag.mode === 'pan') {
     viewport.scrollLeft = drag.sl - (e.clientX - drag.sx);
@@ -1499,7 +1761,7 @@ window.addEventListener('pointermove', (e) => {
   if (drag.mode === 'marquee') {
     const a = drag.start;
     const mq = S.marquee = { x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) };
-    const inside = S.regions.filter(r => r.x < mq.x + mq.w && r.x + r.w > mq.x && r.y < mq.y + mq.h && r.y + r.h > mq.y).map(r => r.id);
+    const inside = S.regions.filter(r => { const b = aabb(r); return b.x < mq.x + mq.w && b.x + b.w > mq.x && b.y < mq.y + mq.h && b.y + b.h > mq.y; }).map(r => r.id);
     setSel([...drag.base, ...inside]);
     drawOverlay(); updateSelection();
     return;
@@ -1527,6 +1789,11 @@ window.addEventListener('pointermove', (e) => {
     else moveTo(r, drag.orig, dx, dy);
   } else if (drag.mode === 'resize') {
     resizeTo(r, drag.orig, drag.handle, p, e.shiftKey);
+  } else if (drag.mode === 'rotate') {
+    const c = centre(drag.orig);
+    let a = Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI + 90;
+    if (e.shiftKey) a = Math.round(a / 15) * 15;
+    r.rot = Math.round((((a + 180) % 360 + 360) % 360 - 180) * 10) / 10;
   }
   if (drag.group) schedule(); else schedule(r.id);
 });
@@ -1536,6 +1803,7 @@ window.addEventListener('pointerup', (e) => {
   const d = drag; drag = null;
   if (d.mode === 'pan') { stage.style.cursor = ''; updateHoverCursor(toImg(e)); return; }
   if (d.mode === 'marquee') { S.marquee = null; drawOverlay(); updateUI(); return; }
+  if (d.mode === 'poly') { if (S.draft && S.draft.free) closePoly(); return; }
   if (d.mode === 'move' && d.collapse && !d.moved) setSel([d.collapse]);
   const r = byId(d.id);
   if (d.mode === 'draw' && r && r.shape !== 'brush' && (r.w * S.scale < 4 || r.h * S.scale < 4)) {
@@ -1553,7 +1821,9 @@ window.addEventListener('pointerup', (e) => {
 });
 window.addEventListener('pointercancel', () => { if (drag) { drag = null; cache = null; commit(); refreshNow(); } });
 
-const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
+stage.addEventListener('dblclick', () => { if (S.draft) closePoly(); });
+
+const CURSORS = { rot: 'grab', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
 function updateHoverCursor(p) {
   if (spaceDown) { stage.style.cursor = 'grab'; return; }
   if (!S.quick && S.tool !== 'stamp') {
@@ -1685,8 +1955,8 @@ function commitSoon() { clearTimeout(commitT); commitT = setTimeout(() => { cach
 function scaleRegion(r, fw, fh) {
   const o = clone(r), cx = o.x + o.w / 2, cy = o.y + o.h / 2;
   const w = Math.max(2, o.w * fw), h = Math.max(2, o.h * fh);
-  if (r.shape === 'brush') {
-    resizeTo(r, o, 'se', { x: o.x + w, y: o.y + h }, false);
+  if (r.points) {
+    resizeTo(r, o, 'se', { x: o.x + w, y: o.y + h }, false, true);
     const o2 = clone(r); moveTo(r, o2, cx - (o2.x + o2.w / 2), cy - (o2.y + o2.h / 2));
   } else { r.x = cx - w / 2; r.y = cy - h / 2; r.w = w; r.h = h; }
 }
@@ -1701,8 +1971,8 @@ function applyGeom() {
   const r = single(); if (!r) return;
   const x = +$('#gx').value, y = +$('#gy').value, w = Math.max(1, +$('#gw').value), h = Math.max(1, +$('#gh').value);
   if (![x, y, w, h].every(Number.isFinite)) { updateSelection(); return; }
-  if (r.shape === 'brush') {
-    const o = clone(r); resizeTo(r, o, 'se', { x: o.x + w, y: o.y + h }, false);
+  if (r.points) {
+    const o = clone(r); resizeTo(r, o, 'se', { x: o.x + w, y: o.y + h }, false, true);
     const o2 = clone(r); moveTo(r, o2, x - o2.x, y - o2.y);
   } else { r.x = x; r.y = y; r.w = w; r.h = h; }
   refreshNow(); commit();
@@ -1710,10 +1980,12 @@ function applyGeom() {
 
 /* ------------------------------------------------------------------ UI */
 function setTool(t) {
+  cancelDraft();
   S.tool = t;
   if (t === 'stamp' && S.selected) { S.selected = null; drawOverlay(); }
   if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); }
   updateUI(); ghostRefresh();
+  if (t === 'poly') msg('Lasso: click to add points, or press and drag to trace. Double-click, Enter or the first point closes it; Esc cancels.');
   if (t === 'stamp') msg('Stamp: click to place. Wheel = size, Shift+wheel = width, Alt+wheel = height, X = swap, right-click = delete.');
 }
 
@@ -1729,7 +2001,7 @@ function setEffect(eff) {
   S.defaults.effect = eff;
   const rs = selRegs().filter(r => r.effect !== eff);
   if (rs.length) {
-    rs.forEach(r => { r.effect = eff; if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff]; });
+    rs.forEach(r => { r.effect = eff; if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff]; if (eff === 'sticker' && !r.sticker) r.sticker = clone(S.defaults.sticker); });
     refreshNow(); commit();
   }
   updatePanel(); ghostRefresh();
@@ -1753,7 +2025,16 @@ function updatePanel() {
 
   const meta = EFFECTS[eff];
   $('#amountRow').classList.toggle('hidden', !meta.min);
-  $('#colorRow').classList.toggle('hidden', eff !== 'bar');
+  const st = (r && r.effect === 'sticker' && r.sticker) || S.defaults.sticker, isSt = eff === 'sticker';
+  $('#colorRow').classList.toggle('hidden', !(eff === 'bar' || (isSt && st.kind === 'shape')));
+  $('#textRow').classList.toggle('hidden', eff !== 'bar');
+  $('#stickerKind').classList.toggle('hidden', !isSt);
+  $('#emojiRow').classList.toggle('hidden', !(isSt && st.kind === 'emoji'));
+  $('#stickerImgBtn').classList.toggle('hidden', !(isSt && st.kind === 'image'));
+  $$('#stickerKind button').forEach(b => b.classList.toggle('on', b.dataset.k === (st.kind === 'shape' ? st.name : st.kind)));
+  if (document.activeElement !== $('#barText')) $('#barText').value = r && r.effect === 'bar' ? (r.text || '') : S.defaults.text;
+  if (document.activeElement !== $('#emojiIn')) $('#emojiIn').value = st.kind === 'emoji' ? st.ch : S.defaults.emoji;
+  setPair('rot', r ? (r.rot || 0) : (S.stamp.rot || 0));
   if (meta.min) {
     $('#amountLabel').textContent = meta.amountLabel;
     setPair('amount', r ? r.amount : S.defaults.amount[eff], meta.min, meta.max);
@@ -1795,7 +2076,7 @@ function updateRegions() {
   let h = '<table><tr><th class="n" title="a = added by Detect">#</th><th>Shape</th><th>Fx</th><th class="n">Amt</th><th class="n">Fth</th><th></th></tr>';
   for (let i = n - 1; i >= 0; i--) {
     const r = S.regions[i];
-    const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : r.effect === 'keep' ? '-' : Math.round(r.amount);
+    const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : r.effect === 'keep' ? '-' : r.effect === 'sticker' ? stickerName(r.sticker) : Math.round(r.amount);
     h += `<tr class="row${S.multi.has(r.id) ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="${r.auto ? 'Detected: ' : ''}${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
       `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
   }
@@ -1837,7 +2118,7 @@ function updateUI() {
   $('#exceptBtn').disabled = !has || S.busy;
   $('#stImg').textContent = has ? `${S.W}x${S.H}` : '--';
   $('#stHist').textContent = `${S.past.length}/${S.future.length}`;
-  updatePanel(); updateRegions(); updateFiles();
+  updatePanel(); updateRegions(); updateFiles(); updateExport();
 }
 
 /* ----------------------------------------------------------- controls */
@@ -1913,6 +2194,53 @@ function setBrushSize(v) {
   setPair('brush', v); updateCursorCircle();
 }
 bindPair('brush', setBrushSize, finish);
+bindPair('rot', (v) => { if (!applySel(r => { r.rot = v; })) { S.stamp.rot = v; ghostRefresh(); } }, finish);
+
+// text on bars
+$('#barText').addEventListener('input', (e) => {
+  const v = e.target.value; S.defaults.text = v;
+  if (!applySel(r => { if (v) r.text = v; else delete r.text; }, r => r.effect === 'bar')) ghostRefresh();
+});
+$('#barText').addEventListener('change', finish);
+
+// stickers
+function setSticker(st) {
+  S.defaults.sticker = st;
+  applySel(r => { r.sticker = clone(st); }, r => r.effect === 'sticker');
+  cache = null; commit(); updatePanel(); updateRegions(); ghostRefresh();
+}
+$('#stickerKind').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'emoji') setSticker({ kind: 'emoji', ch: S.defaults.emoji });
+  else if (k === 'image') { if (S.defaults.stickerImg) setSticker({ kind: 'image', img: S.defaults.stickerImg }); else $('#stickerFile').click(); }
+  else setSticker({ kind: 'shape', name: k });
+});
+$('#emojiIn').addEventListener('input', (e) => {
+  const v = e.target.value.trim(); if (!v) return;
+  S.defaults.emoji = v; setSticker({ kind: 'emoji', ch: v });
+});
+$('#stickerImgBtn').addEventListener('click', () => $('#stickerFile').click());
+$('#stickerFile').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight, 1));
+    const c = mk(im.naturalWidth * k, im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const id = nextSticker++; stickerImgs.set(id, c); S.defaults.stickerImg = id;
+    setSticker({ kind: 'image', img: id });
+    msg(`Sticker image ${f.name} loaded. It is kept for this visit only.`);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); msg('Could not read that image.'); };
+  im.src = url;
+});
+
+// export options
+$('#expName').addEventListener('input', (e) => { exp.name = e.target.value; try { localStorage.setItem('cx1.expName', exp.name); } catch { /* this visit only */ } updateExport(); });
+$('#expMax').addEventListener('input', (e) => { exp.max = Math.max(0, Math.round(+e.target.value || 0)); try { localStorage.setItem('cx1.expMax', String(exp.max)); } catch { /* this visit only */ } updateExport(); });
+$('#expMax').addEventListener('change', updateExport);
 bindPair('detConf', (v) => { det.conf = v; }, () => {});
 bindPair('detPad', (v) => { det.pad = v; }, () => {});
 
@@ -1973,7 +2301,7 @@ $('#toNextBtn').addEventListener('click', async () => {
   openDoc(S.cur + 1);
 });
 
-$('#format').addEventListener('change', (e) => $('#quality').classList.toggle('hidden', e.target.value === 'image/png'));
+$('#format').addEventListener('change', (e) => { $('#quality').classList.toggle('hidden', e.target.value === 'image/png'); updateExport(); });
 $('#saveBtn').addEventListener('click', saveCurrent);
 $('#saveAllBtn').addEventListener('click', saveAll);
 $('#copyBtn').addEventListener('click', copyImage);
@@ -2002,7 +2330,7 @@ document.addEventListener('wheel', (e) => {
   e.preventDefault();
   const dir = (e.deltaY || e.deltaX) < 0 ? 1 : -1;
   const cur = Number.isFinite(+el.value) && el.value !== '' ? +el.value : 0;
-  const linear = el.id === 'gx' || el.id === 'gy' || el.id === 'quality';
+  const linear = ['gx', 'gy', 'quality', 'rot', 'rotN'].includes(el.id);
   const step = (linear ? 1 : Math.max(1, Math.round(Math.abs(cur) * .08))) * (e.shiftKey ? 5 : 1);
   const min = el.min !== '' ? +el.min : -Infinity, max = el.max !== '' ? +el.max : Infinity;
   const v = clamp(cur + dir * step, min, max);
@@ -2064,8 +2392,8 @@ window.addEventListener('keydown', (e) => {
     if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); ghostRefresh(); }
     e.preventDefault(); return;
   }
-  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush', s: 'stamp' };
-  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise', '5': 'keep' };
+  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush', l: 'poly', s: 'stamp' };
+  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise', '5': 'keep', '6': 'sticker' };
   if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
   if (effs[k]) { setEffect(effs[k]); return; }
   if (lk === 'q') { setQuick(!S.quick); return; }
@@ -2075,9 +2403,10 @@ window.addEventListener('keydown', (e) => {
   if (lk === 'x' && S.tool === 'stamp') { setStampSize(S.stamp.h, S.stamp.w); return; }
   if (lk === 'n' || k === 'PageDown') { e.preventDefault(); go(1); return; }
   if (lk === 'p' || k === 'PageUp') { e.preventDefault(); go(-1); return; }
+  if (k === 'Enter' && S.draft) { e.preventDefault(); closePoly(); return; }
   if (k === 'Enter' && S.quick) { e.preventDefault(); go(1); return; }
   if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
-  if (k === 'Escape') { select(null); return; }
+  if (k === 'Escape') { if (S.draft) { cancelDraft(); msg('Lasso cancelled.'); return; } select(null); return; }
   const later = () => { clearTimeout(keyCommitT); keyCommitT = setTimeout(finish, 350); };
   if (k === '[' || k === ']') { setBrushSize(S.defaults.brush * (k === ']' ? 1.15 : 1 / 1.15)); later(); return; }
   if (k === '{' || k === '}') {
