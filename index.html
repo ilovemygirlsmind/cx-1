@@ -1057,9 +1057,10 @@ function drawOverlay() {
   if (!S.img || !S.outlines) { regionsG.innerHTML = ''; return; }
   const k = 1 / S.scale;
   let html = '';
-  for (const r of S.regions) if (!S.multi.has(r.id) && !r.whole) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
+  const noBox = (r) => r.whole || (S.tool === 'brush' && r.shape === 'brush');   // painting: no boxes around strokes
+  for (const r of S.regions) if (!S.multi.has(r.id) && !noBox(r)) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
   const s = single();
-  if (s && s.whole) { /* nothing to outline */ } else if (s) {
+  if (s && noBox(s)) { /* nothing to outline */ } else if (s) {
     if (s.feather > 0 && s.effect !== 'sticker') html += outlineSvg(s, '#ff4136', '1 4', s.feather);
     html += outlineSvg(s, '#ff4136', '');
     html += `<g${rotAttr(s)}>`;
@@ -2043,7 +2044,7 @@ window.addEventListener('pointerup', (e) => {
     return;
   }
   cache = null;
-  if (d.mode === 'draw' && S.quick) S.selected = null;
+  if (d.mode === 'draw' && (S.quick || (r && r.shape === 'brush'))) S.selected = null;   // strokes aren't left selected
   commit(); drawOverlay(); updateUI();
   ghostRefresh();
 });
