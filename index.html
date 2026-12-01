@@ -38,11 +38,16 @@
   }
   button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
   button.on { background: var(--ink); color: var(--paper); }
+  /* Joined controls overlap by 1px. Enabled ones paint above disabled / read-only
+     neighbours so their dark edge is never covered by a lighter one. */
+  button:not(:disabled), select, input:not(:disabled) { position: relative; z-index: 1; }
+  button:focus-visible, input:focus-visible, select:focus-visible { z-index: 2; }
   button:disabled { color: var(--mute); border-color: var(--hair); cursor: default; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--hot); outline-offset: -1px; }
   select, input[type=number], input[type=text] {
     height: var(--ch); border: 1px solid var(--rule); background: var(--field); padding: 0 4px;
   }
+  input:disabled { border-color: var(--hair); }
   input[type=number] { text-align: right; -moz-appearance: textfield; appearance: textfield; }
   input[type=number]::-webkit-inner-spin-button { display: none; }
   input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); height: var(--ch); }
@@ -317,7 +322,7 @@
       <div class="body">
         <dl class="keys">
           <dt>V R E B S</dt><dd>select, rect, ellipse, brush, stamp</dd>
-          <dt>Wheel</dt><dd>stamp size (Shift = W, Alt = H)</dd>
+          <dt>Wheel</dt><dd>stamp / brush size; over the selection: resize it (Shift = W, Alt = H); over a slider or number: adjust it</dd>
           <dt>X</dt><dd>swap stamp W/H</dd>
           <dt>1 2 3 4</dt><dd>blur, pixelate, bar, static</dd>
           <dt>Q</dt><dd>quick mode on/off</dd>
@@ -1246,7 +1251,25 @@ viewport.addEventListener('wheel', (e) => {
     setStampSize(e.altKey ? S.stamp.w : grow(S.stamp.w), e.shiftKey ? S.stamp.h : grow(S.stamp.h));
     return;
   }
-  if (!(e.ctrlKey || e.metaKey)) return;
+  if (!(e.ctrlKey || e.metaKey)) {
+    const f = Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 0.03 : 0.0015));
+    if (!stage.contains(e.target) || drag) return;
+    if (drawTool() === 'brush' && S.tool !== 'select') {
+      // wheel resizes the brush
+      e.preventDefault();
+      const v = S.defaults.brush * f;
+      setBrushSize(Math.abs(v - S.defaults.brush) < 1 ? S.defaults.brush + Math.sign(f - 1) : v);
+      commitSoon(); return;
+    }
+    const r = !S.quick && sel();
+    if (r && inBox(r, toImg(e))) {
+      // wheel over the selected region scales it about its centre (Shift = width, Alt = height)
+      e.preventDefault();
+      scaleRegion(r, e.altKey ? 1 : f, e.shiftKey ? 1 : f);
+      schedule(r.id); commitSoon();
+    }
+    return;
+  }
   e.preventDefault();
   setScale(S.scale * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), { x: e.clientX, y: e.clientY });
 }, { passive: false });
@@ -1275,6 +1298,18 @@ function reorder(id, dir) {
   if (i < 0 || j < 0 || j >= S.regions.length) return;
   [S.regions[i], S.regions[j]] = [S.regions[j], S.regions[i]];
   refreshNow(); commit();
+}
+
+let commitT;
+function commitSoon() { clearTimeout(commitT); commitT = setTimeout(() => { cache = null; commit(); updateRegions(); }, 350); }
+
+function scaleRegion(r, fw, fh) {
+  const o = clone(r), cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+  const w = Math.max(2, o.w * fw), h = Math.max(2, o.h * fh);
+  if (r.shape === 'brush') {
+    resizeTo(r, o, 'se', { x: o.x + w, y: o.y + h }, false);
+    const o2 = clone(r); moveTo(r, o2, cx - (o2.x + o2.w / 2), cy - (o2.y + o2.h / 2));
+  } else { r.x = cx - w / 2; r.y = cy - h / 2; r.w = w; r.h = h; }
 }
 
 let nudgeT;
@@ -1533,6 +1568,34 @@ $('#zoomIn').addEventListener('click', () => zoomStep(1));
 $('#zoomOut').addEventListener('click', () => zoomStep(-1));
 $('#zoomFit').addEventListener('click', fitZoom);
 $('#zoom100').addEventListener('click', () => setScale(1, viewCentre()));
+
+// wheel over any slider or number field adjusts it (Shift = 5x steps)
+const wheelT = new WeakMap();
+document.addEventListener('wheel', (e) => {
+  const el = e.target.closest && e.target.closest('input[type=range], input[type=number]');
+  if (!el || el.disabled || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  const dir = (e.deltaY || e.deltaX) < 0 ? 1 : -1;
+  const cur = Number.isFinite(+el.value) && el.value !== '' ? +el.value : 0;
+  const linear = el.id === 'gx' || el.id === 'gy' || el.id === 'quality';
+  const step = (linear ? 1 : Math.max(1, Math.round(Math.abs(cur) * .08))) * (e.shiftKey ? 5 : 1);
+  const min = el.min !== '' ? +el.min : -Infinity, max = el.max !== '' ? +el.max : Infinity;
+  const v = clamp(cur + dir * step, min, max);
+  if (v === cur) return;
+  el.value = v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  clearTimeout(wheelT.get(el));
+  wheelT.set(el, setTimeout(() => el.dispatchEvent(new Event('change', { bubbles: true })), 300));
+}, { passive: false });
+
+// wheel over the zoom group zooms; over the file group steps through the queue
+$('#zoomLabel').parentElement.addEventListener('wheel', (e) => { if (!S.img) return; e.preventDefault(); zoomStep(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+let fileWheelAt = 0;
+$('#fileLabel').parentElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (e.timeStamp - fileWheelAt < 180) return;
+  fileWheelAt = e.timeStamp; go(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
 
 // drag & drop
 let dragDepth = 0;

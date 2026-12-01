@@ -40,7 +40,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 | Key | Action |
 | --- | --- |
 | `V` `R` `E` `B` `S` | Select, rectangle, ellipse, brush, stamp |
-| Wheel (stamp) | Stamp size; `Shift` = width, `Alt` = height |
+| Wheel | Stamp size, brush size, or resize the selected region when over it (`Shift` = width, `Alt` = height); adjust any slider or number field under the cursor (`Shift` = 5x); zoom over the zoom buttons; step files over Prev/Next |
 | `X` (stamp) | Swap stamp width / height |
 | `1` `2` `3` `4` | Blur, pixelate, bar, static |
 | `Q` | Quick mode on/off |
