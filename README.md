@@ -15,15 +15,15 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Open** one or many images by picking files, dragging them in, or pasting (Ctrl/Cmd+V). They go into a file queue.
 - **Shapes:** rectangle, ellipse, freehand brush, and a **lasso** (`L`): click to place points for a polygon, or press and drag to trace freehand. Double-click, `Enter` or the first point closes it.
 - **Rotation:** drag the round handle above a selected region, or use the Rotate field (`Shift` snaps to 15 degrees). Works on every shape, so bars can follow tilted text.
-- **Cover whole image** (`W`): one region over the entire image with the current effect, placed beneath the other regions. Combine it with Keep regions to censor everything except chosen areas.
+- **Cover whole image** (`W`): a toggle. While on, the entire image gets an effect underneath everything else, and the **Keep** effect becomes available for cutting holes in it. It has no box to drag; click its row in the Regions table to change its effect or strength.
+- **Sticker** (`K`): click to place a star, heart, X, any emoji, or your own image. The wheel sets the size before placing; afterwards drag a corner to resize (proportions are kept; `Shift` frees them) or the round handle to rotate. A sticker covers only its own silhouette, so put a bar underneath when the area must be fully hidden.
 - **Stamp** (`S`): the cursor carries a live preview of the region, effect included, at a set size. Click to place it; hold and drag to adjust. The wheel resizes it (`Shift` = width only, `Alt` = height only), `X` swaps width and height, right-click deletes a region.
 - **Effects:**
   - **Blur**: gaussian blur with adjustable radius. The area is block-averaged first, which makes it much harder to "un-blur."
   - **Pixelate**: mosaic with adjustable block size, aligned to the image grid.
   - **Bar**: solid fill in any colour (swatches, hex field, or picker), with an optional text label such as CENSORED, sized to fit and rotated with the bar.
   - **Static**: random noise that completely replaces the area.
-  - **Sticker**: a star, heart, X, any emoji, or your own image placed over the region. A sticker covers only its own silhouette, so use a bar underneath when the area must be fully hidden.
-  - **Keep**: shows the original image inside the region, undoing whatever censoring lies beneath it. Use it to cut a hole in a larger region.
+  - **Keep** (only while Cover whole image is on): shows the original image inside the region, cutting a hole in the cover.
 - **Feather:** softens a region's edge by 0-200 px. The softness extends *outward*; the area you drew stays covered at full strength, so feathering never thins the censoring.
 - **Edit after drawing:** select a region to move it, resize it from its handles, type exact X/Y/W/H, change its effect, strength or feather, reorder, duplicate, or delete it. Regions stack in order, so an effect drawn on top of a bar never reveals what's under the bar.
 - **Multiple selection** (Select tool): drag on empty space to box-select, `Shift`-click (or `Ctrl`-click) to add or remove a region, `Ctrl/Cmd+A` for all. Shift-click also works on rows in the regions table. A group moves, nudges, scales (wheel), duplicates and deletes together, and effect, strength, feather and colour changes apply to every selected region.
@@ -43,12 +43,22 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Conf %** sets the minimum confidence, **Pad %** grows each box, and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
 - Detected regions are ordinary regions (marked `a` in the table): move, resize, restyle or delete them. Running Detect again replaces the earlier detected regions and leaves hand-drawn ones alone.
 - **Detect all files** runs it across the queue.
+- The Detect effect can also be **Sticker**, which puts the sticker chosen in the Effect section over each detection.
 - **Blur all except faces** covers the whole image with the Detect effect and adds a Keep oval over each detected face. The ovals are ordinary regions you can move, resize or delete, and they sit beneath hand-drawn regions so they never uncover those.
 - It is a first pass, not a guarantee. It misses things and makes false hits, so review every image.
 
 Detect needs the page served over http(s) (GitHub Pages, or `python3 -m http.server` in this folder). Everything else also works by opening `index.html` directly.
 
 It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, bundled at `models/320n.onnx` (about 12 MB, loaded only when Detect is first used). If that file is missing, the app offers a **Load model file** button so you can pick it from disk. The engine is [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), vendored in `vendor/ort/`.
+
+## Text tool
+
+**Text** (`T`) finds the words in the image and outlines them. Drag across words, or click one, and they are redacted with the current effect, one region per run of words on a line.
+
+- **Find**: type a word or phrase to highlight every match, then **Redact matches** in this file or **In all files** across the queue.
+- **Redact all text in this file** covers every word found.
+- It runs in the browser (Tesseract, English), so nothing is uploaded. It can miss or misread text, especially low-contrast, stylised or tilted text, so check the result and draw over anything it missed.
+- Like Detect, it needs the page served over http(s).
 
 ## Batch work
 
@@ -62,11 +72,11 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 
 | Key | Action |
 | --- | --- |
-| `V` `R` `E` `B` `L` `S` | Select, rectangle, ellipse, brush, lasso, stamp |
+| `V` `R` `E` `B` `L` `S` `K` `T` | Select, rectangle, ellipse, brush, lasso, stamp, sticker, text |
 | Wheel | Stamp size, brush size, or resize the selected region when over it (`Shift` = width, `Alt` = height); adjust any slider or number field under the cursor (`Shift` = 5x); zoom over the zoom buttons; step files over Prev/Next |
 | `X` (stamp) | Swap stamp width / height |
-| `1` `2` `3` `4` `5` `6` | Blur, pixelate, bar, static, keep, sticker |
-| `W` | Cover the whole image |
+| `1` `2` `3` `4` `5` | Blur, pixelate, bar, static, keep |
+| `W` | Whole-image cover on/off |
 | `Q` | Quick mode on/off |
 | `D` | Auto-detect in the current file |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |
@@ -104,3 +114,4 @@ It bundles two third-party components:
 
 - `models/320n.onnx` from [NudeNet](https://github.com/notAI-tech/NudeNet), AGPL-3.0 (see `models/NOTICE.md`).
 - `vendor/ort/` from [onnxruntime-web](https://github.com/microsoft/onnxruntime), MIT (see `vendor/ort/NOTICE.md`).
+- `vendor/tesseract/` from [tesseract.js](https://github.com/naptha/tesseract.js) and its English language data, Apache-2.0 (see `vendor/tesseract/NOTICE.md`).

@@ -8,21 +8,21 @@
 <style>
   /* Palettes sampled from usgraphics.com.
      Light: white sheet on #eee, black ink and rules, gold on hover.
-     Dark: its own scheme, a black sheet with grey rules and light-grey active states; gold on hover, cyan in place of the blue. */
+     Dark: its own scheme, a black sheet with grey rules and light-grey active states; cyan is its one colour (hover, focus, tags). */
   :root {
     color-scheme: light;
     --paper: #eeeeee; --pane: #ffffff; --ink: #000000; --mute: #555555; --rule: #000000;
     --hair: #bfbfbf; --field: #ffffff; --well: #999999; --blue: #002dce;
     --on-bg: #000000; --on-fg: #ffffff; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #000000;
     --gold: #ffb700; --green: #00794c; --hot: #ff4136;
-    --mono: "Berkeley Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --mono: "Berkeley Mono", "Berkeley Mono Trial", "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     --ch: 22px; /* control height */
   }
   @media (prefers-color-scheme: dark) { :root {
     color-scheme: dark;
     --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
     --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
-    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #eeeeee;
+    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #00aeef; --hover-fg: #000000; --accent: #eeeeee;
   } }
   /* a host page's own light/dark attribute, when it sets one */
   :root[data-theme=light] {
@@ -35,7 +35,7 @@
     color-scheme: dark;
     --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
     --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
-    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #eeeeee;
+    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #00aeef; --hover-fg: #000000; --accent: #eeeeee;
   }
   /* Theme chosen in Settings wins over all of the above */
   html:root[data-cx-theme=light] {
@@ -48,7 +48,7 @@
     color-scheme: dark;
     --paper: #1a1a1a; --pane: #000000; --ink: #eeeeee; --mute: #999999; --rule: #555555;
     --hair: #2e2e2e; --field: #111111; --well: #1f1f1f; --blue: #00aeef;
-    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #ffb700; --hover-fg: #000000; --accent: #eeeeee;
+    --on-bg: #eeeeee; --on-fg: #000000; --hover-bg: #00aeef; --hover-fg: #000000; --accent: #eeeeee;
   }
   * { box-sizing: border-box; min-width: 0; }
   html, body { height: 100%; margin: 0; }
@@ -114,6 +114,7 @@
   .tiles { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 1px 1px 0; }
   .tiles button { margin: 0 -1px -1px 0; padding: 0 2px; grid-column: span 3; }
   #tools button, #effects button { grid-column: span 2; }
+  #tools button:nth-child(n+7), #effects button:nth-child(n+4), #effects.four button { grid-column: span 3; }
   .field { display: grid; grid-template-columns: 9ch 1fr 7ch; align-items: center; gap: 6px; }
   .field > label, .lab { color: var(--mute); white-space: nowrap; }
   .field input[type=number] { width: 100%; }
@@ -174,7 +175,7 @@
   /* ---------- busy indicator: moving stripes, runs on the compositor so it keeps moving while the model computes ---------- */
   .busybar { height: 8px; overflow: hidden; border: 1px solid var(--rule); background: #000; }
   .busybar i { display: block; height: 100%; width: calc(100% + 46px); will-change: transform;
-    background: repeating-linear-gradient(-45deg, #000 0 8px, var(--gold) 8px 16px);
+    background: repeating-linear-gradient(-45deg, #000 0 8px, var(--hover-bg) 8px 16px);
     animation: stripes .5s linear infinite; }
   @keyframes stripes { from { transform: translateX(-22.63px); } to { transform: translateX(0); } }
   @media (prefers-reduced-motion: reduce) { .busybar i { animation: none; } }
@@ -279,6 +280,8 @@
           <button data-tool="brush" title="Freehand brush (B)">Brush (B)</button>
           <button data-tool="poly" title="Lasso / polygon (L): click to add points, or press and drag to trace freehand. Double-click, Enter or the first point closes it; Esc cancels.">Lasso (L)</button>
           <button data-tool="stamp" title="Stamp: the cursor previews the region; click places it; wheel resizes (S)">Stamp (S)</button>
+          <button data-tool="sticker" title="Sticker (K): click to place a star, heart, X, emoji or image. The wheel sets its size; once placed, drag its corners to resize or the round handle to rotate.">Sticker (K)</button>
+          <button data-tool="text" title="Text (T): finds the words in the image; drag across them, or click one, to redact them">Text (T)</button>
         </div>
         <div class="stamp hidden" id="stampRow">
           <div class="seg" id="stampShape">
@@ -289,7 +292,19 @@
           <label class="lab" for="stH">H</label><input type="number" id="stH" min="2" title="Stamp height px">
         </div>
         <p class="note hidden" id="stampNote">Wheel: size. Shift+wheel: width. Alt+wheel: height. X: swap W/H. Right-click: delete.</p>
-        <button id="wholeBtn" disabled title="Adds one region covering the entire image with the current effect, underneath the other regions (so Keep regions and anything drawn by hand stay on top). Undoable.">Cover whole image (W)</button>
+        <div class="seg hidden" id="stickerKind">
+          <button data-k="star">Star</button>
+          <button data-k="heart">Heart</button>
+          <button data-k="cross">X</button>
+          <button data-k="emoji">Emoji</button>
+          <button data-k="image">Image</button>
+        </div>
+        <div class="swrow hidden" id="emojiRow">
+          <label class="lab" for="emojiIn">Emoji</label>
+          <input type="text" id="emojiIn" maxlength="12" title="Type or paste one emoji">
+        </div>
+        <button class="hidden" id="stickerImgBtn" title="Pick an image (PNG with transparency works best) to use as the sticker">Choose sticker image</button>
+        <button id="wholeBtn" disabled title="On: the entire image gets the current effect, underneath everything else, and the Keep effect becomes available for cutting holes in it. Click its row in the Regions table to change its effect or strength.">Cover whole image (W)</button>
         <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select (Q)</label>
       </div>
     </div>
@@ -303,25 +318,12 @@
           <button data-effect="bar" title="3">Bar (3)</button>
           <button data-effect="noise" title="4">Static (4)</button>
           <button data-effect="keep" title="Keep (5): shows the original image inside the region, undoing any censoring beneath it">Keep (5)</button>
-          <button data-effect="sticker" title="Sticker (6): a shape, emoji or image placed over the region. It covers only its own silhouette.">Sticker (6)</button>
         </div>
         <div class="field" id="amountRow">
           <label for="amountN" id="amountLabel">Amount</label>
           <input type="range" id="amount" min="2" max="200" value="16" tabindex="-1">
           <input type="number" id="amountN" min="2" max="200" value="16">
         </div>
-        <div class="seg hidden" id="stickerKind">
-          <button data-k="star">Star</button>
-          <button data-k="heart">Heart</button>
-          <button data-k="cross">X</button>
-          <button data-k="emoji">Emoji</button>
-          <button data-k="image">Image</button>
-        </div>
-        <div class="swrow hidden" id="emojiRow">
-          <label class="lab" for="emojiIn">Emoji</label>
-          <input type="text" id="emojiIn" maxlength="12" title="Type or paste one emoji">
-        </div>
-        <button class="hidden" id="stickerImgBtn" title="Pick an image (PNG with transparency works best) to use as the sticker">Choose sticker image</button>
         <div class="swrow hidden" id="textRow">
           <label class="lab" for="barText">Text</label>
           <input type="text" id="barText" maxlength="40" placeholder="none" spellcheck="false" title="Label drawn on the bar, sized to fit, e.g. CENSORED">
@@ -395,9 +397,10 @@
         </div>
         <div class="seg" id="detEffect" title="Effect given to detected regions (strength, colour and feather come from the Effect section)">
           <button data-e="blur">Blur</button>
-          <button data-e="pixelate">Pixelate</button>
+          <button data-e="pixelate">Pixel</button>
           <button data-e="bar">Bar</button>
           <button data-e="noise">Static</button>
+          <button data-e="sticker" title="Uses the sticker chosen in the Effect section">Sticker</button>
         </div>
         <div class="two">
           <div class="seg" id="detShape" title="Shape of the regions it adds">
@@ -417,6 +420,22 @@
         <div class="busybar hidden" id="busyDet"><i></i></div>
         <button id="modelBtn" class="hidden" title="Pick 320n.onnx from the NudeNet project">Load model file (.onnx)</button>
         <p class="note">Runs on this device. A first pass only: it misses things and makes false hits. Review every image.</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Text <span id="ocrTag">not scanned</span></h2>
+      <div class="body">
+        <div class="swrow">
+          <label class="lab" for="findText">Find</label>
+          <input type="text" id="findText" spellcheck="false" placeholder="word or phrase" title="Matches are highlighted on the image while the Text tool is active">
+        </div>
+        <div class="seg">
+          <button id="findBtn" disabled title="Redact every match in this file">Redact matches</button>
+          <button id="findAllBtn" disabled title="Scan every file in the queue and redact every match">In all files</button>
+        </div>
+        <button id="allTextBtn" disabled title="Redact every word found in this file">Redact all text in this file</button>
+        <p class="note">Runs on this device, English only. It can miss or misread text: check the result.</p>
       </div>
     </div>
 
@@ -463,16 +482,16 @@
       <h2>Keys</h2>
       <div class="body">
         <dl class="keys">
-          <dt>V R E B L S</dt><dd>select, rect, ellipse, brush, lasso, stamp</dd>
-          <dt>Wheel</dt><dd>stamp / brush size; over the selection: resize it (Shift = W, Alt = H); over a slider or number: adjust it</dd>
+          <dt>V R E B L S K T</dt><dd>select, rect, ellipse, brush, lasso, stamp, sticker, text</dd>
+          <dt>Wheel</dt><dd>stamp / sticker / brush size; over the selection: resize it (Shift = W, Alt = H); over a slider or number: adjust it</dd>
           <dt>X</dt><dd>swap stamp W/H</dd>
-          <dt>1 2 3 4 5 6</dt><dd>blur, pixelate, bar, static, keep, sticker</dd>
-          <dt>W</dt><dd>cover the whole image</dd>
+          <dt>1 2 3 4 5</dt><dd>blur, pixelate, bar, static, keep (with cover on)</dd>
+          <dt>W</dt><dd>whole-image cover on/off</dd>
           <dt>Q</dt><dd>quick mode on/off</dd>
           <dt>D</dt><dd>auto-detect in this file</dd>
           <dt>N P</dt><dd>next / previous file</dd>
           <dt>Enter</dt><dd>close lasso; next file (quick mode)</dd>
-          <dt>Right-click</dt><dd>delete region (quick / stamp)</dd>
+          <dt>Right-click</dt><dd>delete region (quick / stamp / sticker)</dd>
           <dt>[ ]</dt><dd>brush size</dd>
           <dt>{ }</dt><dd>feather</dd>
           <dt>Shift</dt><dd>square / circle; keep ratio</dd>
@@ -539,7 +558,7 @@ const S = {
   tool: 'rect', quick: false, carry: false,
   defaults: { effect: 'blur', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0,
     text: '', sticker: { kind: 'shape', name: 'star' }, emoji: '\u{1F648}', stickerImg: null },
-  stamp: { shape: 'rect', w: 120, h: 120, rot: 0, seed: 1 }, ghost: null, marquee: null, outlines: true, draft: null, // draft = lasso being traced // ghost = live stamp preview, never saved
+  stamp: { shape: 'rect', w: 120, h: 120, rot: 0, seed: 1 }, stick: { size: 160 }, ghost: null, marquee: null, outlines: true, draft: null, // draft = lasso being traced // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
 };
 let nextId = 1, nextDoc = 1, pasteN = 1;
@@ -868,6 +887,7 @@ function drawRegion(c, r, src) {
 }
 
 function hitRegion(r, p, slop = 0) {
+  if (r.whole) return false;            // the whole-image cover is never picked on the canvas
   p = toLocal(r, p);
   if (r.shape === 'rect' || r.effect === 'sticker') return p.x >= r.x - slop && p.x <= r.x + r.w + slop && p.y >= r.y - slop && p.y <= r.y + r.h + slop;
   if (r.shape === 'ellipse') {
@@ -894,7 +914,7 @@ function hitRegion(r, p, slop = 0) {
   }
   return false;
 }
-const inBox = (r, p) => { p = toLocal(r, p); return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; };
+const inBox = (r, p) => { if (r.whole) return false; p = toLocal(r, p); return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; };
 
 // Handles live in the region's own frame; 'rot' is the round rotate handle above the box.
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -906,6 +926,7 @@ function handlePos(r, h) {
   return { x, y };
 }
 function hitHandle(r, p) {
+  if (r.whole) return null;
   const tol = 9 / S.scale, q0 = toLocal(r, p);
   for (const h of ['rot', ...HANDLES]) {
     const q = handlePos(r, h);
@@ -963,6 +984,7 @@ function scaleRegions(regs, fw, fh, tw, th) {
     r.id = nextId++; r.seed = (Math.random() * 2 ** 31) | 0;
     if (kx !== 1 || ky !== 1) {
       r.x *= kx; r.y *= ky; r.w *= kx; r.h *= ky;
+      if (r.whole) { r.x = 0; r.y = 0; r.w = tw; r.h = th; }
       r.feather = Math.round((r.feather || 0) * k);
       if (EFFECTS[r.effect].min) r.amount = clamp(Math.round(r.amount * k), EFFECTS[r.effect].min, EFFECTS[r.effect].max);
       if (r.points) { if (r.shape === 'brush') r.size = Math.max(1, r.size * k); r.points = r.points.map(([x, y]) => [x * kx, y * ky]); brushBounds(r); }
@@ -1035,9 +1057,9 @@ function drawOverlay() {
   if (!S.img || !S.outlines) { regionsG.innerHTML = ''; return; }
   const k = 1 / S.scale;
   let html = '';
-  for (const r of S.regions) if (!S.multi.has(r.id)) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
+  for (const r of S.regions) if (!S.multi.has(r.id) && !r.whole) html += outlineSvg(r, 'rgba(255,255,255,.6)', '4 4');
   const s = single();
-  if (s) {
+  if (s && s.whole) { /* nothing to outline */ } else if (s) {
     if (s.feather > 0 && s.effect !== 'sticker') html += outlineSvg(s, '#ff4136', '1 4', s.feather);
     html += outlineSvg(s, '#ff4136', '');
     html += `<g${rotAttr(s)}>`;
@@ -1051,10 +1073,19 @@ function drawOverlay() {
     }
     html += '</g>';
   } else if (S.multi.size > 1) {
-    for (const r of selRegs()) html += outlineSvg(r, '#ff4136', '');
+    for (const r of selRegs()) if (!r.whole) html += outlineSvg(r, '#ff4136', '');
   }
   const mq = S.marquee;
   if (mq) html += `<rect x="${mq.x}" y="${mq.y}" width="${mq.w}" height="${mq.h}" fill="rgba(0,45,206,.12)" stroke="#002dce" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  const o = S.tool === 'text' && doc() && doc().ocr;
+  if (o) {
+    const box = (w, style) => `<rect x="${w.x}" y="${w.y}" width="${w.w}" height="${w.h}" ${style} vector-effect="non-scaling-stroke"/>`;
+    o.words.forEach((w, i) => {
+      html += ocr.sel && ocr.sel.has(i) ? box(w, 'fill="rgba(255,65,54,.45)" stroke="#ff4136" stroke-width="1.5"')
+        : ocr.match && ocr.match.has(i) ? box(w, 'fill="rgba(255,183,0,.4)" stroke="#ffb700" stroke-width="1.5"')
+        : box(w, 'fill="none" stroke="#00aeef" stroke-width="1" stroke-dasharray="2 2"');
+    });
+  }
   const d = S.draft;
   if (d) {
     const pts = d.points.concat(d.cursor && !d.free ? [[d.cursor.x, d.cursor.y]] : []);
@@ -1146,6 +1177,7 @@ async function openDoc(i, opts = {}) {
   if (note) commit();
   updateUI();
   msg(`Opened ${d.name} (${S.W}x${S.H}).${note}`);
+  if (S.tool === 'text') ensureOcr();
 }
 
 function go(delta) {
@@ -1183,6 +1215,7 @@ function scaleDefaults() {
   S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
   S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
   S.stamp.w = S.stamp.h = Math.max(8, Math.round(m / 10)); // square / circle by default
+  S.stick.size = Math.max(16, Math.round(m / 8));
 }
 
 async function applyRegionsTo(targets) {
@@ -1461,6 +1494,7 @@ function detToRegions(dets, W, H) {
     const x0 = Math.max(0, b.x - px), y0 = Math.max(0, b.y - py), x1 = Math.min(W, b.x + b.w + px), y1 = Math.min(H, b.y + b.h + py);
     return { id: nextId++, shape: det.shape, effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: S.defaults.feather,
       seed: (Math.random() * 2 ** 31) | 0, x: x0, y: y0, w: x1 - x0, h: y1 - y0, auto: true,
+      ...(eff === 'sticker' ? { sticker: clone(S.defaults.sticker) } : {}),
       label: `${gname(groupOf(b.label))} ${Math.round(b.score * 100)}%` };
   });
 }
@@ -1491,9 +1525,9 @@ async function coverExceptFaces() {
     const faces = (await detectCanvas(S.img)).filter(b => b.label.startsWith('FACE_'));
     if (!faces.length) msg(`No faces found at ${det.conf}%, so nothing was added. Lower Conf %, or cover the image and draw Keep (5) regions by hand.`);
     else {
-      const eff = det.effect, base = { color: S.defaults.color, auto: true };
+      const eff = det.effect === 'sticker' ? 'blur' : det.effect, base = { color: S.defaults.color, auto: true };
       const cover = { ...base, id: nextId++, shape: 'rect', effect: eff, amount: S.defaults.amount[eff] ?? 16, feather: 0,
-        seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, label: 'Whole image' };
+        seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, whole: true, label: 'Whole image' };
       const keeps = faces.map(b => {
         const px = b.w * det.pad / 100, py = b.h * det.pad / 100;
         const x0 = Math.max(0, b.x - px), y0 = Math.max(0, b.y - py), x1 = Math.min(S.W, b.x + b.w + px), y1 = Math.min(S.H, b.y + b.h + py);
@@ -1501,7 +1535,7 @@ async function coverExceptFaces() {
           seed: 0, x: x0, y: y0, w: x1 - x0, h: y1 - y0, label: `Face ${Math.round(b.score * 100)}%` };
       });
       // cover and faces go underneath hand-drawn regions, so a Keep oval can never uncover something censored by hand
-      S.regions = [cover, ...keeps, ...S.regions.filter(r => !r.auto)]; S.selected = null; S.ghost = null;
+      S.regions = [cover, ...keeps, ...S.regions.filter(r => !r.auto && !r.whole)]; S.selected = null; S.ghost = null;
       refreshNow(); commit();
       msg(`${EFFECTS[eff].label} applied to the whole image except ${keeps.length} face${keeps.length > 1 ? 's' : ''}. Check that every face you want is kept and nothing else shows.`);
     }
@@ -1534,9 +1568,162 @@ async function detectAll() {
 
 function updateDetect() {
   $$('#detEffect button').forEach(b => b.classList.toggle('on', b.dataset.e === det.effect));
-  $('#exceptBtn').textContent = `${EFFECTS[det.effect].label} all except faces`;
+  $('#exceptBtn').textContent = `${EFFECTS[det.effect === 'sticker' ? 'blur' : det.effect].label} all except faces`;
   $$('#detShape button').forEach(b => b.classList.toggle('on', b.dataset.s === det.shape));
   $$('#detRes button').forEach(b => b.classList.toggle('on', +b.dataset.r === det.res));
+}
+
+/* ----------------------------------------------------------------- text */
+// Word finding with Tesseract (WebAssembly, in a worker). Nothing leaves the device.
+// Each file's words are kept on its doc as d.ocr = { words: [{x, y, w, h, line, text}] }.
+const ocr = { worker: null, sel: null, match: null };
+
+async function ocrStage(text) {
+  const on = !!text;
+  $('#busyTop').classList.toggle('hidden', !on);
+  if (on) { $('#ocrTag').textContent = text; msg('Reading text: ' + text); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); }
+}
+
+async function ocrWorker() {
+  if (ocr.worker) return ocr.worker;
+  if (location.protocol === 'file:') throw new Error('The Text tool needs the app served over http(s) (GitHub Pages or a local web server); it cannot load its engine from a file:// page.');
+  const base = new URL('vendor/tesseract/', document.baseURI).href;
+  await ocrStage('loading engine...');
+  if (!window.Tesseract) {
+    try { await loadScript(base + 'tesseract.min.js'); } catch { throw new Error('Text engine (vendor/tesseract) could not be loaded.'); }
+  }
+  await ocrStage('loading language data (3 MB)...');
+  const opts = {
+    workerPath: base + 'worker.min.js', langPath: base, gzip: true, workerBlobURL: false, cacheMethod: 'none',
+    logger: (m) => { if (m.status === 'recognizing text') { const t = `reading ${Math.round(m.progress * 100)}%`; $('#ocrTag').textContent = t; msg('Reading text: ' + t); } },
+  };
+  // Hosts that only serve text types carry the language file as base64 text instead. The engine
+  // can only fetch it by URL, so in that case its worker is wrapped to answer that one request itself.
+  const head = async (name) => { try { const r = await fetch(base + name, { method: 'HEAD' }); return r.ok; } catch { return false; } };
+  if (!(await head('eng.traineddata.gz'))) {
+    let b64 = null;
+    try { const r = await fetch(base + 'eng.traineddata.gz.b64.txt'); if (r.ok) b64 = (await r.text()).trim(); } catch { /* handled below */ }
+    if (!b64) throw new Error('Language data (vendor/tesseract/eng.traineddata.gz) not found.');
+    const shim = `const bin=atob(${JSON.stringify(b64)});const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);` +
+      `const f=self.fetch.bind(self);self.fetch=(r,...a)=>String((r&&r.url)||r).includes('eng.traineddata')?Promise.resolve(new Response(u)):f(r,...a);` +
+      `importScripts(${JSON.stringify(base + 'worker.min.js')});`;
+    opts.workerPath = URL.createObjectURL(new Blob([shim], { type: 'text/javascript' }));
+  }
+  await ocrStage('starting engine...');
+  const make = (core) => Promise.race([
+    Tesseract.createWorker('eng', 1, { ...opts, corePath: base + core }),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('The text engine did not start in this view.')), 45000)),
+  ]);
+  const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+  ocr.worker = await make(simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js');
+  return ocr.worker;
+}
+
+// Find the words in one file (cached on the doc).
+async function ocrDoc(d, src) {
+  if (d.ocr) return d.ocr;
+  const worker = await ocrWorker();
+  await ocrStage('reading 0%');
+  const { data } = await worker.recognize(src, {}, { blocks: true, text: false });
+  const words = []; let line = 0;
+  for (const b of data.blocks || []) for (const pg of b.paragraphs || []) for (const ln of pg.lines || []) {
+    for (const w of ln.words || []) {
+      const t = (w.text || '').trim(), bb = w.bbox;
+      if (/[\p{L}\p{N}]/u.test(t) && (w.confidence ?? 100) >= 20 && bb && bb.x1 > bb.x0 && bb.y1 > bb.y0) words.push({ x: bb.x0, y: bb.y0, w: bb.x1 - bb.x0, h: bb.y1 - bb.y0, line, text: t });
+    }
+    line++;
+  }
+  return (d.ocr = { words });
+}
+
+let ocrBusy = false;
+async function ensureOcr() {
+  const d = doc(); if (!d || !S.img || ocrBusy) return null;
+  if (d.ocr) return d.ocr;
+  ocrBusy = true; updateText();
+  let out = null;
+  try {
+    out = await ocrDoc(d, S.img);
+    msg(out.words.length ? `Found ${out.words.length} words. Drag across words (or click one) to redact them.` : 'No text found in this image.');
+  } catch (err) { msg(err.message || 'Text reading failed.'); }
+  ocrBusy = false; ocrStage(''); updateText(); drawOverlay();
+  return out;
+}
+
+// word indices matching a phrase (case-insensitive, may span several words on a line)
+function matchWords(o, q) {
+  q = q.trim().toLowerCase().replace(/\s+/g, ' ');
+  const hit = new Set(); if (!q || !o) return hit;
+  let i = 0;
+  while (i < o.words.length) {
+    let j = i; while (j < o.words.length && o.words[j].line === o.words[i].line) j++;
+    let str = ''; const span = [];
+    for (let k = i; k < j; k++) { const a = str.length + (k > i ? 1 : 0); str += (k > i ? ' ' : '') + o.words[k].text.toLowerCase(); span.push([a, str.length, k]); }
+    for (let at = str.indexOf(q); at >= 0; at = str.indexOf(q, at + 1)) for (const [a, b, k] of span) if (a < at + q.length && b > at) hit.add(k);
+    i = j;
+  }
+  return hit;
+}
+
+// one region per run of neighbouring words on a line
+function wordsToRegions(o, idxs, W, H) {
+  let eff = S.defaults.effect; if (eff === 'keep' || eff === 'sticker') eff = 'bar';
+  const ids = [...idxs].sort((a, b) => a - b), out = [];
+  for (let i = 0; i < ids.length;) {
+    let j = i; while (j + 1 < ids.length && ids[j + 1] === ids[j] + 1 && o.words[ids[j + 1]].line === o.words[ids[i]].line) j++;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let k = i; k <= j; k++) { const w = o.words[ids[k]]; x0 = Math.min(x0, w.x); y0 = Math.min(y0, w.y); x1 = Math.max(x1, w.x + w.w); y1 = Math.max(y1, w.y + w.h); }
+    const pad = Math.max(2, (y1 - y0) * .12);
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W, x1 + pad); y1 = Math.min(H, y1 + pad);
+    out.push({ id: nextId++, shape: 'rect', effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: S.defaults.feather,
+      seed: (Math.random() * 2 ** 31) | 0, x: x0, y: y0, w: x1 - x0, h: y1 - y0, label: 'Text', ...effectExtras(eff) });
+    i = j + 1;
+  }
+  return out;
+}
+
+function redactWords(idxs, what) {
+  const d = doc(); if (!d || !d.ocr || !idxs.size) return 0;
+  const regs = wordsToRegions(d.ocr, idxs, S.W, S.H);
+  S.regions.push(...regs); S.selected = null; refreshNow(); commit();
+  msg(`Redacted ${what}: ${regs.length} region${regs.length === 1 ? '' : 's'} added.`);
+  return regs.length;
+}
+
+async function redactMatches(all) {
+  const q = $('#findText').value.trim(); if (!q || S.busy) return;
+  if (!all) {
+    const o = await ensureOcr(); if (!o) return;
+    const hit = matchWords(o, q);
+    if (!hit.size) { msg(`"${q}" was not found in this file. The reader may have misread it; check by eye.`); return; }
+    redactWords(hit, `"${q}"`); return;
+  }
+  S.busy = true; updateUI(); stash();
+  let total = 0, files = 0;
+  try {
+    for (let i = 0; i < S.docs.length; i++) {
+      const d = S.docs[i], isCur = d === doc();
+      let src; try { src = isCur ? S.img : await decode(d); } catch { d.bad = true; continue; }
+      await ocrStage(`file ${i + 1}/${S.docs.length}: ${d.name}`);
+      const o = await ocrDoc(d, src), hit = matchWords(o, q);
+      if (!hit.size) continue;
+      const regs = wordsToRegions(o, hit, src.width, src.height);
+      if (isCur) { S.regions.push(...regs); S.selected = null; refreshNow(); commit(); }
+      else { d.past.push(d.hcur); d.regions = d.regions.concat(regs); d.hcur = JSON.stringify(d.regions); d.future = []; d.dirty = true; d.saved = false; }
+      total += regs.length; files++;
+    }
+    msg(`"${q}": ${total} region${total === 1 ? '' : 's'} added across ${files} of ${S.docs.length} files. Check each file; text can be missed or misread.`);
+  } catch (err) { msg(err.message || 'Text reading failed.'); }
+  S.busy = false; ocrStage(''); updateUI(); drawOverlay();
+}
+
+function updateText() {
+  const d = doc(), o = d && d.ocr, q = $('#findText').value.trim();
+  ocr.match = o && q ? matchWords(o, q) : null;
+  if (!ocrBusy) $('#ocrTag').textContent = !d ? 'no image' : !o ? 'not scanned' : `${o.words.length} words` + (ocr.match ? `, ${ocr.match.size} match` : '');
+  $('#findBtn').disabled = !d || !q || ocrBusy || S.busy;
+  $('#findAllBtn').disabled = S.docs.length < 2 || !q || ocrBusy || S.busy;
+  $('#allTextBtn').disabled = !d || ocrBusy || S.busy;
 }
 
 /* ----------------------------------------------------------------- zoom */
@@ -1601,6 +1788,16 @@ function effectExtras(eff) {
 }
 
 // --- lasso: click to add points, or press and drag to trace freehand ---
+// Text tool drag: every word the drag box touches is picked (a click picks the word under it)
+function textDrag(p) {
+  const o = doc() && doc().ocr; if (!o || !drag) return;
+  const a = drag.start, mq = { x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) };
+  S.marquee = mq.w * S.scale > 3 || mq.h * S.scale > 3 ? mq : null;
+  ocr.sel = new Set();
+  o.words.forEach((w, i) => { if (w.x <= mq.x + mq.w && w.x + w.w >= mq.x && w.y <= mq.y + mq.h && w.y + w.h >= mq.y) ocr.sel.add(i); });
+  drawOverlay();
+}
+
 function closePoly() {
   const d = S.draft; S.draft = null;
   if (!d || d.points.length < 3) { drawOverlay(); msg('Lasso cancelled: it needs at least 3 points.'); return; }
@@ -1620,13 +1817,21 @@ function makeStamp(p) {
     feather: S.defaults.feather, seed: st.seed, x: p.x - st.w / 2, y: p.y - st.h / 2, w: st.w, h: st.h,
     ...(st.rot ? { rot: st.rot } : {}), ...effectExtras(eff) };
 }
-// Recompute the stamp preview from the last pointer position and current settings.
+// A new sticker centred on p: square for shapes and emoji, the image's own proportions for images.
+function makeSticker(p) {
+  const st = S.defaults.sticker, im = st.kind === 'image' && stickerImgs.get(st.img);
+  const w = S.stick.size, h = im ? w * im.height / im.width : w;
+  return { id: 0, shape: 'rect', effect: 'sticker', amount: 0, color: S.defaults.color, feather: 0, seed: 0,
+    x: p.x - w / 2, y: p.y - h / 2, w, h, sticker: clone(st) };
+}
+// Recompute the stamp / sticker preview from the last pointer position and current settings.
 function ghostRefresh() {
   const had = !!S.ghost;
   S.ghost = null;
-  if (S.tool === 'stamp' && S.img && lastPointer && !drag && !spaceDown && viewport.contains(lastPointer.target)) {
-    const p = toImg(lastPointer);
-    if (p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H) S.ghost = makeStamp(p);
+  if ((S.tool === 'stamp' || S.tool === 'sticker') && S.img && lastPointer && !drag && !spaceDown && viewport.contains(lastPointer.target)) {
+    const p = toImg(lastPointer), one = S.tool === 'sticker' && !S.quick && single();
+    const busy = one && (hitHandle(one, p) || inBox(one, p));   // about to edit the selected sticker: no preview
+    if (!busy && p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H) S.ghost = S.tool === 'stamp' ? makeStamp(p) : makeSticker(p);
   }
   if (S.ghost) schedule('ghost'); else if (had) schedule();
 }
@@ -1639,7 +1844,7 @@ function setStampSize(w, h) {
 // grab the selection to move it: anywhere in its box with the select tool,
 // on the shape itself with rect/ellipse, never with the brush (keep painting)
 function canGrab(s, p) {
-  if (S.tool === 'select') return inBox(s, p);
+  if (S.tool === 'select' || S.tool === 'sticker') return inBox(s, p);
   if (S.tool === 'brush' || S.tool === 'poly') return false;
   return hitRegion(s, p, 4 / S.scale);
 }
@@ -1669,6 +1874,14 @@ stage.addEventListener('pointerdown', (e) => {
     startEdit(r, { mode: 'move', start: p });
     refreshNow(); updateUI();
     return;
+  }
+
+  if (S.tool === 'text') {
+    const o = doc() && doc().ocr;
+    if (!o) { ensureOcr(); return; }
+    S.selected = null; ocr.sel = new Set();
+    drag = { mode: 'text', start: p };
+    textDrag(p); return;
   }
 
   if (S.tool === 'poly') {
@@ -1705,6 +1918,15 @@ stage.addEventListener('pointerdown', (e) => {
     if (one && canGrab(one, p)) { startMove(one, p, null); return; }
   }
 
+  if (S.tool === 'sticker') {
+    // place a sticker; it stays selected so its handles can resize and rotate it
+    const r = makeSticker(p); r.id = nextId++;
+    S.ghost = null; S.regions.push(r); S.selected = S.quick ? null : r.id;
+    startEdit(r, { mode: 'move', start: p });
+    refreshNow(); updateUI();
+    return;
+  }
+
   // draw a new region (cache = what's on screen right now)
   S.ghost = null;
   renderAll();
@@ -1717,7 +1939,7 @@ stage.addEventListener('pointerdown', (e) => {
 });
 
 stage.addEventListener('contextmenu', (e) => {
-  if (!(S.quick || S.tool === 'stamp') || !S.img) return;
+  if (!(S.quick || S.tool === 'stamp' || S.tool === 'sticker') || !S.img) return;
   e.preventDefault();
   const p = toImg(e);
   for (let i = S.regions.length - 1; i >= 0; i--) {
@@ -1737,9 +1959,10 @@ window.addEventListener('pointermove', (e) => {
   updateCursorCircle(p);
   if (!drag) {
     if (S.draft) { S.draft.cursor = p; drawOverlay(); }
-    if (S.tool === 'stamp' || S.ghost) ghostRefresh();
+    if (S.tool === 'stamp' || S.tool === 'sticker' || S.ghost) ghostRefresh();
     return;
   }
+  if (drag.mode === 'text') { textDrag(p); return; }
   if (drag.mode === 'poly') {
     const d = S.draft; if (!d) return;
     d.cursor = p;
@@ -1761,7 +1984,7 @@ window.addEventListener('pointermove', (e) => {
   if (drag.mode === 'marquee') {
     const a = drag.start;
     const mq = S.marquee = { x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) };
-    const inside = S.regions.filter(r => { const b = aabb(r); return b.x < mq.x + mq.w && b.x + b.w > mq.x && b.y < mq.y + mq.h && b.y + b.h > mq.y; }).map(r => r.id);
+    const inside = S.regions.filter(r => { if (r.whole) return false; const b = aabb(r); return b.x < mq.x + mq.w && b.x + b.w > mq.x && b.y < mq.y + mq.h && b.y + b.h > mq.y; }).map(r => r.id);
     setSel([...drag.base, ...inside]);
     drawOverlay(); updateSelection();
     return;
@@ -1788,7 +2011,7 @@ window.addEventListener('pointermove', (e) => {
     if (drag.group) drag.group.forEach(o => { const t = byId(o.id); if (t) moveTo(t, o, dx, dy); });
     else moveTo(r, drag.orig, dx, dy);
   } else if (drag.mode === 'resize') {
-    resizeTo(r, drag.orig, drag.handle, p, e.shiftKey);
+    resizeTo(r, drag.orig, drag.handle, p, r.effect === 'sticker' ? !e.shiftKey : e.shiftKey);
   } else if (drag.mode === 'rotate') {
     const c = centre(drag.orig);
     let a = Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI + 90;
@@ -1804,6 +2027,11 @@ window.addEventListener('pointerup', (e) => {
   if (d.mode === 'pan') { stage.style.cursor = ''; updateHoverCursor(toImg(e)); return; }
   if (d.mode === 'marquee') { S.marquee = null; drawOverlay(); updateUI(); return; }
   if (d.mode === 'poly') { if (S.draft && S.draft.free) closePoly(); return; }
+  if (d.mode === 'text') {
+    const picked = ocr.sel || new Set(); ocr.sel = null; S.marquee = null;
+    if (picked.size) redactWords(picked, `${picked.size} word${picked.size === 1 ? '' : 's'}`); else drawOverlay();
+    return;
+  }
   if (d.mode === 'move' && d.collapse && !d.moved) setSel([d.collapse]);
   const r = byId(d.id);
   if (d.mode === 'draw' && r && r.shape !== 'brush' && (r.w * S.scale < 4 || r.h * S.scale < 4)) {
@@ -1826,7 +2054,7 @@ stage.addEventListener('dblclick', () => { if (S.draft) closePoly(); });
 const CURSORS = { rot: 'grab', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
 function updateHoverCursor(p) {
   if (spaceDown) { stage.style.cursor = 'grab'; return; }
-  if (!S.quick && S.tool !== 'stamp') {
+  if (!S.quick && S.tool !== 'stamp' && S.tool !== 'text') {
     const s = single();
     if (s) {
       const h = hitHandle(s, p);
@@ -1837,6 +2065,7 @@ function updateHoverCursor(p) {
     if (S.tool === 'select') { stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default'; return; }
   }
   if (S.tool === 'stamp') { stage.style.cursor = 'crosshair'; return; }
+  if (S.tool === 'text') { stage.style.cursor = 'text'; return; }
   stage.style.cursor = drawTool() === 'brush' ? 'none' : 'crosshair';
 }
 
@@ -1854,6 +2083,13 @@ function updateCursorCircle(p) {
 
 viewport.addEventListener('wheel', (e) => {
   if (!S.img) return;
+  if (S.tool === 'sticker' && !(e.ctrlKey || e.metaKey) && !(!S.quick && selRegs().some(r => inBox(r, toImg(e))))) {
+    // wheel sets the size of the next sticker (over a selected sticker it resizes that one instead)
+    e.preventDefault();
+    const f = Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 0.03 : 0.0015));
+    S.stick.size = clamp(S.stick.size * f, 8, Math.max(S.W, S.H) * 2);
+    ghostRefresh(); return;
+  }
   if (S.tool === 'stamp' && !(e.ctrlKey || e.metaKey)) {
     // wheel resizes the stamp: both axes, Shift = width only, Alt = height only
     e.preventDefault();
@@ -1918,7 +2154,7 @@ function deleteSelected() {
 }
 
 function duplicateSelected() {
-  const rs = selRegs(); if (!rs.length) return;
+  const rs = selRegs().filter(r => !r.whole); if (!rs.length) return;
   const off = Math.max(8, Math.round(Math.max(S.W, S.H) / 60));
   const copies = rs.map(r => {
     const c = clone(r);
@@ -1930,21 +2166,28 @@ function duplicateSelected() {
   refreshNow(); commit();
 }
 
-// One region over the entire image, placed at the bottom of the stack.
+// Whole-image cover: a toggle. It is stored as one special region (whole: true) kept at the
+// bottom of the stack, so undo, batch and export treat it like everything else, but it has
+// no box to drag: it is switched on and off here and restyled from its row in the table.
+const wholeRegion = () => S.regions.find(r => r.whole);
 function coverWhole() {
   if (!S.img) return;
+  const cur = wholeRegion();
+  if (cur) {
+    S.regions = S.regions.filter(r => !r.whole); setSel([...S.multi], S.selected);
+    refreshNow(); commit(); msg('Whole-image cover off.'); return;
+  }
   let eff = S.defaults.effect; if (eff === 'keep') eff = 'blur';
   const r = { id: nextId++, shape: 'rect', effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: 0,
-    seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, label: 'Whole image' };
-  S.regions.unshift(r); S.ghost = null; S.outlines = true; $('#outBtn').classList.add('on');
-  S.selected = S.quick ? null : r.id;
+    seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, whole: true, label: 'Whole image', ...effectExtras(eff) };
+  S.regions.unshift(r); S.ghost = null; S.selected = S.quick ? null : r.id;
   refreshNow(); commit();
-  msg(`${EFFECTS[eff].label} over the whole image, beneath the other regions. Use Keep (5) to cut holes in it.`);
+  msg(`Whole-image cover on (${EFFECTS[eff].label}). Change it from the Effect section while its row is selected; use Keep (5) to cut holes in it.`);
 }
 
 function reorder(id, dir) {
   const i = idxOf(id), j = i + dir;
-  if (i < 0 || j < 0 || j >= S.regions.length) return;
+  if (i < 0 || j < 0 || j >= S.regions.length || S.regions[i].whole || S.regions[j].whole) return;
   [S.regions[i], S.regions[j]] = [S.regions[j], S.regions[i]];
   refreshNow(); commit();
 }
@@ -1963,12 +2206,12 @@ function scaleRegion(r, fw, fh) {
 
 let nudgeT;
 function nudge(dx, dy) {
-  if (!applySel(r => moveTo(r, clone(r), dx, dy))) return;
+  if (!applySel(r => moveTo(r, clone(r), dx, dy), r => !r.whole)) return;
   clearTimeout(nudgeT); nudgeT = setTimeout(() => { cache = null; commit(); }, 350);
 }
 
 function applyGeom() {
-  const r = single(); if (!r) return;
+  const r = single(); if (!r || r.whole) return;
   const x = +$('#gx').value, y = +$('#gy').value, w = Math.max(1, +$('#gw').value), h = Math.max(1, +$('#gh').value);
   if (![x, y, w, h].every(Number.isFinite)) { updateSelection(); return; }
   if (r.points) {
@@ -1985,6 +2228,8 @@ function setTool(t) {
   if (t === 'stamp' && S.selected) { S.selected = null; drawOverlay(); }
   if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); }
   updateUI(); ghostRefresh();
+  if (t === 'sticker') msg('Sticker: click to place. Wheel = size. Drag a corner to resize, the round handle to rotate; right-click deletes.');
+  if (t === 'text') { S.selected = null; if (S.img && !(doc() && doc().ocr)) ensureOcr(); else if (S.img) msg('Text: drag across words, or click one, to redact them.'); }
   if (t === 'poly') msg('Lasso: click to add points, or press and drag to trace. Double-click, Enter or the first point closes it; Esc cancels.');
   if (t === 'stamp') msg('Stamp: click to place. Wheel = size, Shift+wheel = width, Alt+wheel = height, X = swap, right-click = delete.');
 }
@@ -2015,19 +2260,26 @@ function setPair(id, v, min, max) {
 
 function updatePanel() {
   const r = sel();
+  if (!S.regions.some(q => q.whole) && S.defaults.effect === 'keep') S.defaults.effect = 'blur';
   const eff = r ? r.effect : S.defaults.effect;
   $$('#tools button').forEach(b => { b.classList.toggle('on', b.dataset.tool === S.tool); b.disabled = S.quick && b.dataset.tool === 'select'; });
-  $$('#effects button').forEach(b => b.classList.toggle('on', b.dataset.effect === eff));
+  const hasWhole = !!wholeRegion();
+  if (!hasWhole && S.defaults.effect === 'keep') S.defaults.effect = 'blur';   // Keep only makes sense over a whole-image cover
+  $('#effects [data-effect=keep]').classList.toggle('hidden', !hasWhole);
+  $('#effects').classList.toggle('four', !hasWhole);
+  $('#wholeBtn').classList.toggle('on', hasWhole);
+  const stCtx = (r && r.effect === 'sticker') || (!r && S.tool === 'sticker');   // working on stickers, not effects
+  $$('#effects button').forEach(b => b.classList.toggle('on', !stCtx && b.dataset.effect === eff));
   $('#quick').checked = S.quick; $('#carry').checked = S.carry;
   const tag = $('#editTag');
   tag.textContent = S.multi.size > 1 ? `editing ${S.multi.size} regions` : r ? `editing #${idxOf(r.id) + 1}` : 'new regions';
   tag.classList.toggle('hot', !!r);
 
   const meta = EFFECTS[eff];
-  $('#amountRow').classList.toggle('hidden', !meta.min);
-  const st = (r && r.effect === 'sticker' && r.sticker) || S.defaults.sticker, isSt = eff === 'sticker';
-  $('#colorRow').classList.toggle('hidden', !(eff === 'bar' || (isSt && st.kind === 'shape')));
-  $('#textRow').classList.toggle('hidden', eff !== 'bar');
+  $('#amountRow').classList.toggle('hidden', !meta.min || stCtx);
+  const st = (r && r.effect === 'sticker' && r.sticker) || S.defaults.sticker, isSt = stCtx;
+  $('#colorRow').classList.toggle('hidden', !((eff === 'bar' && !stCtx) || (isSt && st.kind === 'shape')));
+  $('#textRow').classList.toggle('hidden', eff !== 'bar' || stCtx);
   $('#stickerKind').classList.toggle('hidden', !isSt);
   $('#emojiRow').classList.toggle('hidden', !(isSt && st.kind === 'emoji'));
   $('#stickerImgBtn').classList.toggle('hidden', !(isSt && st.kind === 'image'));
@@ -2035,7 +2287,7 @@ function updatePanel() {
   if (document.activeElement !== $('#barText')) $('#barText').value = r && r.effect === 'bar' ? (r.text || '') : S.defaults.text;
   if (document.activeElement !== $('#emojiIn')) $('#emojiIn').value = st.kind === 'emoji' ? st.ch : S.defaults.emoji;
   setPair('rot', r ? (r.rot || 0) : (S.stamp.rot || 0));
-  if (meta.min) {
+  if (meta.min && !stCtx) {
     $('#amountLabel').textContent = meta.amountLabel;
     setPair('amount', r ? r.amount : S.defaults.amount[eff], meta.min, meta.max);
   }
@@ -2060,11 +2312,11 @@ function updateSelection() {
   const r = single(), n = S.multi.size;
   const ids = ['gx', 'gy', 'gw', 'gh'], vals = r ? [r.x, r.y, r.w, r.h] : null;
   ids.forEach((id, i) => {
-    const el = $('#' + id); el.disabled = !r;
+    const el = $('#' + id); el.disabled = !r || !!r.whole;
     if (document.activeElement !== el) el.value = r ? Math.round(vals[i]) : '';
   });
   $('#dupBtn').disabled = $('#delBtn').disabled = !n;
-  $('#selTag').textContent = r ? `#${idxOf(r.id) + 1} ${SHAPE_SHORT[r.shape]}` : n ? `${n} regions` : 'none';
+  $('#selTag').textContent = r && r.whole ? 'whole-image cover' : r ? `#${idxOf(r.id) + 1} ${SHAPE_SHORT[r.shape]}` : n ? `${n} regions` : 'none';
   $('#stSel').textContent = r ? `#${idxOf(r.id) + 1} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}` : n ? `${n} regions` : '--';
 }
 
@@ -2077,8 +2329,8 @@ function updateRegions() {
   for (let i = n - 1; i >= 0; i--) {
     const r = S.regions[i];
     const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : r.effect === 'keep' ? '-' : r.effect === 'sticker' ? stickerName(r.sticker) : Math.round(r.amount);
-    h += `<tr class="row${S.multi.has(r.id) ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="${r.auto ? 'Detected: ' : ''}${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
-      `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
+    h += `<tr class="row${S.multi.has(r.id) ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="${r.auto ? 'Detected: ' : ''}${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${r.whole ? 'ALL' : SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
+      `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 || r.whole ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 || r.whole || S.regions[i - 1].whole ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
   }
   $('#regions').innerHTML = h + '</table>';
 }
@@ -2118,7 +2370,7 @@ function updateUI() {
   $('#exceptBtn').disabled = !has || S.busy;
   $('#stImg').textContent = has ? `${S.W}x${S.H}` : '--';
   $('#stHist').textContent = `${S.past.length}/${S.future.length}`;
-  updatePanel(); updateRegions(); updateFiles(); updateExport();
+  updatePanel(); updateRegions(); updateFiles(); updateExport(); updateText();
 }
 
 /* ----------------------------------------------------------- controls */
@@ -2194,7 +2446,7 @@ function setBrushSize(v) {
   setPair('brush', v); updateCursorCircle();
 }
 bindPair('brush', setBrushSize, finish);
-bindPair('rot', (v) => { if (!applySel(r => { r.rot = v; })) { S.stamp.rot = v; ghostRefresh(); } }, finish);
+bindPair('rot', (v) => { if (!applySel(r => { r.rot = v; }, r => !r.whole)) { S.stamp.rot = v; ghostRefresh(); } }, finish);
 
 // text on bars
 $('#barText').addEventListener('input', (e) => {
@@ -2235,6 +2487,17 @@ $('#stickerFile').addEventListener('change', (e) => {
   };
   im.onerror = () => { URL.revokeObjectURL(url); msg('Could not read that image.'); };
   im.src = url;
+});
+
+// text tool
+$('#findText').addEventListener('input', () => { updateText(); drawOverlay(); });
+$('#findText').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); redactMatches(false); } });
+$('#findBtn').addEventListener('click', () => redactMatches(false));
+$('#findAllBtn').addEventListener('click', () => redactMatches(true));
+$('#allTextBtn').addEventListener('click', async () => {
+  const o = await ensureOcr(); if (!o) return;
+  if (!o.words.length) { msg('No text found in this image.'); return; }
+  redactWords(new Set(o.words.map((_, i) => i)), 'all text');
 });
 
 // export options
@@ -2380,7 +2643,7 @@ window.addEventListener('keydown', (e) => {
     else if (lk === 's') { e.preventDefault(); e.shiftKey ? saveAll() : saveCurrent(); }
     else if (lk === 'o') { e.preventDefault(); pick(); }
     else if (lk === 'd') { e.preventDefault(); duplicateSelected(); }
-    else if (lk === 'a') { e.preventDefault(); if (S.quick) setQuick(false); setSel(S.regions.map(r => r.id)); S.outlines = true; $('#outBtn').classList.add('on'); drawOverlay(); updateUI(); msg(`Selected ${S.multi.size} regions.`); }
+    else if (lk === 'a') { e.preventDefault(); if (S.quick) setQuick(false); setSel(S.regions.filter(r => !r.whole).map(r => r.id)); S.outlines = true; $('#outBtn').classList.add('on'); drawOverlay(); updateUI(); msg(`Selected ${S.multi.size} regions.`); }
     else if (k === '0') { e.preventDefault(); fitZoom(); }
     else if (k === '1') { e.preventDefault(); setScale(1, viewCentre()); }
     else if (k === '=' || k === '+') { e.preventDefault(); zoomStep(1); }
@@ -2392,10 +2655,10 @@ window.addEventListener('keydown', (e) => {
     if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); ghostRefresh(); }
     e.preventDefault(); return;
   }
-  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush', l: 'poly', s: 'stamp' };
-  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise', '5': 'keep', '6': 'sticker' };
+  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush', l: 'poly', s: 'stamp', k: 'sticker', t: 'text' };
+  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise', '5': 'keep' };
   if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
-  if (effs[k]) { setEffect(effs[k]); return; }
+  if (effs[k]) { if (effs[k] === 'keep' && !wholeRegion()) { msg('Keep is available once Cover whole image (W) is on.'); return; } setEffect(effs[k]); return; }
   if (lk === 'q') { setQuick(!S.quick); return; }
   if (lk === 'h') { setOutlines(!S.outlines); return; }
   if (lk === 'w') { coverWhole(); return; }
