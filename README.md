@@ -14,12 +14,14 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 - **Open** one or many images by picking files, dragging them in, or pasting (Ctrl/Cmd+V). They go into a file queue.
 - **Shapes:** rectangle, ellipse, freehand brush.
+- **Cover whole image** (`W`): one region over the entire image with the current effect, placed beneath the other regions. Combine it with Keep regions to censor everything except chosen areas.
 - **Stamp** (`S`): the cursor carries a live preview of the region, effect included, at a set size. Click to place it; hold and drag to adjust. The wheel resizes it (`Shift` = width only, `Alt` = height only), `X` swaps width and height, right-click deletes a region.
 - **Effects:**
   - **Blur**: gaussian blur with adjustable radius. The area is block-averaged first, which makes it much harder to "un-blur."
   - **Pixelate**: mosaic with adjustable block size, aligned to the image grid.
   - **Bar**: solid fill in any colour (swatches, hex field, or picker).
   - **Static**: random noise that completely replaces the area.
+  - **Keep**: shows the original image inside the region, undoing whatever censoring lies beneath it. Use it to cut a hole in a larger region.
 - **Feather:** softens a region's edge by 0-200 px. The softness extends *outward*; the area you drew stays covered at full strength, so feathering never thins the censoring.
 - **Edit after drawing:** select a region to move it, resize it from its handles, type exact X/Y/W/H, change its effect, strength or feather, reorder, duplicate, or delete it. Regions stack in order, so an effect drawn on top of a bar never reveals what's under the bar.
 - **Multiple selection** (Select tool): drag on empty space to box-select, `Shift`-click (or `Ctrl`-click) to add or remove a region, `Ctrl/Cmd+A` for all. Shift-click also works on rows in the regions table. A group moves, nudges, scales (wheel), duplicates and deletes together, and effect, strength, feather and colour changes apply to every selected region.
@@ -37,6 +39,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Conf %** sets the minimum confidence, **Pad %** grows each box, and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
 - Detected regions are ordinary regions (marked `a` in the table): move, resize, restyle or delete them. Running Detect again replaces the earlier detected regions and leaves hand-drawn ones alone.
 - **Detect all files** runs it across the queue.
+- **Blur all except faces** covers the whole image with the Detect effect and adds a Keep oval over each detected face. The ovals are ordinary regions you can move, resize or delete, and they sit beneath hand-drawn regions so they never uncover those.
 - It is a first pass, not a guarantee. It misses things and makes false hits, so review every image.
 
 Detect needs the page served over http(s) (GitHub Pages, or `python3 -m http.server` in this folder). Everything else also works by opening `index.html` directly.
@@ -58,7 +61,8 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 | `V` `R` `E` `B` `S` | Select, rectangle, ellipse, brush, stamp |
 | Wheel | Stamp size, brush size, or resize the selected region when over it (`Shift` = width, `Alt` = height); adjust any slider or number field under the cursor (`Shift` = 5x); zoom over the zoom buttons; step files over Prev/Next |
 | `X` (stamp) | Swap stamp width / height |
-| `1` `2` `3` `4` | Blur, pixelate, bar, static |
+| `1` `2` `3` `4` `5` | Blur, pixelate, bar, static, keep |
+| `W` | Cover the whole image |
 | `Q` | Quick mode on/off |
 | `D` | Auto-detect in the current file |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |

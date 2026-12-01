@@ -90,7 +90,7 @@
   .seg button { padding: 0 2px; }
   .tiles { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 1px 1px 0; }
   .tiles button { margin: 0 -1px -1px 0; padding: 0 2px; grid-column: span 3; }
-  #tools button:nth-child(-n+3) { grid-column: span 2; }
+  #tools button:nth-child(-n+3), #effects button:nth-child(-n+3) { grid-column: span 2; }
   .field { display: grid; grid-template-columns: 9ch 1fr 7ch; align-items: center; gap: 6px; }
   .field > label, .lab { color: var(--mute); white-space: nowrap; }
   .field input[type=number] { width: 100%; }
@@ -264,6 +264,7 @@
           <label class="lab" for="stH">H</label><input type="number" id="stH" min="2" title="Stamp height px">
         </div>
         <p class="note hidden" id="stampNote">Wheel: size. Shift+wheel: width. Alt+wheel: height. X: swap W/H. Right-click: delete.</p>
+        <button id="wholeBtn" disabled title="Adds one region covering the entire image with the current effect, underneath the other regions (so Keep regions and anything drawn by hand stay on top). Undoable.">Cover whole image (W)</button>
         <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select (Q)</label>
       </div>
     </div>
@@ -276,6 +277,7 @@
           <button data-effect="pixelate" title="2">Pixelate (2)</button>
           <button data-effect="bar" title="3">Bar (3)</button>
           <button data-effect="noise" title="4">Static (4)</button>
+          <button data-effect="keep" title="Keep (5): shows the original image inside the region, undoing any censoring beneath it">Keep (5)</button>
         </div>
         <div class="field" id="amountRow">
           <label for="amountN" id="amountLabel">Amount</label>
@@ -364,6 +366,7 @@
           <button id="detBtn" disabled title="Replaces earlier auto regions in this file. Undoable.">Detect (D)</button>
           <button id="detAllBtn" disabled title="Runs on every file in the queue. Undoable per file.">Detect all files</button>
         </div>
+        <button id="exceptBtn" disabled title="Covers the whole image with the effect chosen here, then adds a Keep oval over each detected face. Replaces earlier auto regions. Undoable.">Blur all except faces</button>
         <div class="busybar hidden" id="busyDet"><i></i></div>
         <button id="modelBtn" class="hidden" title="Pick 320n.onnx from the NudeNet project">Load model file (.onnx)</button>
         <p class="note">Runs on this device. A first pass only: it misses things and makes false hits. Review every image.</p>
@@ -386,7 +389,8 @@
           <dt>V R E B S</dt><dd>select, rect, ellipse, brush, stamp</dd>
           <dt>Wheel</dt><dd>stamp / brush size; over the selection: resize it (Shift = W, Alt = H); over a slider or number: adjust it</dd>
           <dt>X</dt><dd>swap stamp W/H</dd>
-          <dt>1 2 3 4</dt><dd>blur, pixelate, bar, static</dd>
+          <dt>1 2 3 4 5</dt><dd>blur, pixelate, bar, static, keep</dd>
+          <dt>W</dt><dd>cover the whole image</dd>
           <dt>Q</dt><dd>quick mode on/off</dd>
           <dt>D</dt><dd>auto-detect in this file</dd>
           <dt>N P</dt><dd>next / previous file</dd>
@@ -444,6 +448,7 @@ const EFFECTS = {
   pixelate: { label: 'Pixelate', short: 'PIXL', amountLabel: 'Block px',  min: 2, max: 200 },
   bar:      { label: 'Bar',      short: 'BAR' },
   noise:    { label: 'Static',   short: 'STAT', amountLabel: 'Grain px',  min: 1, max: 60 },
+  keep:     { label: 'Keep',     short: 'KEEP' },   // restores the original pixels (a hole in what lies beneath)
 };
 const SHAPE_SHORT = { rect: 'RECT', ellipse: 'ELLP', brush: 'BRSH' };
 
@@ -655,7 +660,7 @@ function fillShape(c, r, dx, dy, grow) {
 // Draw one region's effect onto context c (reads c's current pixels).
 // Feather F extends the effect outward by up to F px with a soft falloff;
 // the drawn shape itself is then stamped at full strength on top.
-function drawRegion(c, r) {
+function drawRegion(c, r, src) {
   const W = c.canvas.width, H = c.canvas.height;
   const F = Math.max(0, r.feather || 0);
   const bb = intBox(r, W, H, F);
@@ -664,6 +669,7 @@ function drawRegion(c, r) {
   if (r.effect === 'blur') e = fxBlur(c.canvas, bb, r.amount);
   else if (r.effect === 'pixelate') e = fxPixelate(c.canvas, bb, r.amount);
   else if (r.effect === 'noise') e = fxNoise(bb, r.amount, r.seed);
+  else if (r.effect === 'keep' && src) { e = mk(bb.w, bb.h); e.getContext('2d').drawImage(src, bb.x, bb.y, bb.w, bb.h, 0, 0, bb.w, bb.h); }
   else e = fxBar(bb, r.color);
 
   if (F > 0) {
@@ -777,7 +783,7 @@ let cache = null;
 function composite(c, src, regs) {
   c.globalCompositeOperation = 'source-over';
   c.drawImage(src, 0, 0);
-  for (const r of regs) drawRegion(c, r);
+  for (const r of regs) drawRegion(c, r, src);
 }
 
 function renderAll() {
@@ -785,7 +791,7 @@ function renderAll() {
   if (!S.img) return;
   ctx.clearRect(0, 0, S.W, S.H);
   composite(ctx, S.img, S.regions);
-  if (S.ghost) drawRegion(ctx, S.ghost);
+  if (S.ghost) drawRegion(ctx, S.ghost, S.img);
 }
 
 function buildCache(index, fromCurrent) {
@@ -799,8 +805,8 @@ function renderFrom(index) {
   if (!cache || cache.index !== index) buildCache(index, false);
   ctx.clearRect(0, 0, S.W, S.H);
   ctx.drawImage(cache.canvas, 0, 0);
-  for (let i = index; i < S.regions.length; i++) drawRegion(ctx, S.regions[i]);
-  if (S.ghost) drawRegion(ctx, S.ghost);
+  for (let i = index; i < S.regions.length; i++) drawRegion(ctx, S.regions[i], S.img);
+  if (S.ghost) drawRegion(ctx, S.ghost, S.img);
 }
 
 let rafPending = null, rafId = 0;
@@ -1230,6 +1236,32 @@ async function detectCurrent() {
   detStage(''); S.busy = false; updateUI();
 }
 
+// Cover the whole image, then punch a Keep oval over each detected face.
+async function coverExceptFaces() {
+  if (!S.img || S.busy) return;
+  S.busy = true; updateUI(); await detStage('starting...');
+  try {
+    const faces = (await detectCanvas(S.img)).filter(b => b.label.startsWith('FACE_'));
+    if (!faces.length) msg(`No faces found at ${det.conf}%, so nothing was added. Lower Conf %, or cover the image and draw Keep (5) regions by hand.`);
+    else {
+      const eff = det.effect, base = { color: S.defaults.color, auto: true };
+      const cover = { ...base, id: nextId++, shape: 'rect', effect: eff, amount: S.defaults.amount[eff] ?? 16, feather: 0,
+        seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, label: 'Whole image' };
+      const keeps = faces.map(b => {
+        const px = b.w * det.pad / 100, py = b.h * det.pad / 100;
+        const x0 = Math.max(0, b.x - px), y0 = Math.max(0, b.y - py), x1 = Math.min(S.W, b.x + b.w + px), y1 = Math.min(S.H, b.y + b.h + py);
+        return { ...base, id: nextId++, shape: 'ellipse', effect: 'keep', amount: 0, feather: Math.round(Math.max(b.w, b.h) * .12),
+          seed: 0, x: x0, y: y0, w: x1 - x0, h: y1 - y0, label: `Face ${Math.round(b.score * 100)}%` };
+      });
+      // cover and faces go underneath hand-drawn regions, so a Keep oval can never uncover something censored by hand
+      S.regions = [cover, ...keeps, ...S.regions.filter(r => !r.auto)]; S.selected = null; S.ghost = null;
+      refreshNow(); commit();
+      msg(`${EFFECTS[eff].label} applied to the whole image except ${keeps.length} face${keeps.length > 1 ? 's' : ''}. Check that every face you want is kept and nothing else shows.`);
+    }
+  } catch (err) { msg(err.message || 'Detect failed.'); }
+  detStage(''); S.busy = false; updateUI();
+}
+
 async function detectAll() {
   if (!S.docs.length || S.busy) return;
   S.busy = true; updateUI(); stash(); await detStage('starting...');
@@ -1255,6 +1287,7 @@ async function detectAll() {
 
 function updateDetect() {
   $$('#detEffect button').forEach(b => b.classList.toggle('on', b.dataset.e === det.effect));
+  $('#exceptBtn').textContent = `${EFFECTS[det.effect].label} all except faces`;
   $$('#detShape button').forEach(b => b.classList.toggle('on', b.dataset.s === det.shape));
   $$('#detRes button').forEach(b => b.classList.toggle('on', +b.dataset.r === det.res));
 }
@@ -1596,6 +1629,18 @@ function duplicateSelected() {
   refreshNow(); commit();
 }
 
+// One region over the entire image, placed at the bottom of the stack.
+function coverWhole() {
+  if (!S.img) return;
+  let eff = S.defaults.effect; if (eff === 'keep') eff = 'blur';
+  const r = { id: nextId++, shape: 'rect', effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: 0,
+    seed: (Math.random() * 2 ** 31) | 0, x: 0, y: 0, w: S.W, h: S.H, label: 'Whole image' };
+  S.regions.unshift(r); S.ghost = null; S.outlines = true; $('#outBtn').classList.add('on');
+  S.selected = S.quick ? null : r.id;
+  refreshNow(); commit();
+  msg(`${EFFECTS[eff].label} over the whole image, beneath the other regions. Use Keep (5) to cut holes in it.`);
+}
+
 function reorder(id, dir) {
   const i = idxOf(id), j = i + dir;
   if (i < 0 || j < 0 || j >= S.regions.length) return;
@@ -1719,8 +1764,8 @@ function updateRegions() {
   let h = '<table><tr><th class="n" title="a = added by Detect">#</th><th>Shape</th><th>Fx</th><th class="n">Amt</th><th class="n">Fth</th><th></th></tr>';
   for (let i = n - 1; i >= 0; i--) {
     const r = S.regions[i];
-    const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : Math.round(r.amount);
-    h += `<tr class="row${S.multi.has(r.id) ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="Detected: ${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
+    const amt = r.effect === 'bar' ? esc(r.color.toUpperCase().slice(1)) : r.effect === 'keep' ? '-' : Math.round(r.amount);
+    h += `<tr class="row${S.multi.has(r.id) ? ' on' : ''}" data-id="${r.id}"${r.label ? ` title="${r.auto ? 'Detected: ' : ''}${esc(r.label)}"` : ''}><td class="n">${i + 1}${r.auto ? 'a' : ''}</td><td>${SHAPE_SHORT[r.shape]}</td><td>${EFFECTS[r.effect].short}</td><td class="n">${amt}</td><td class="n">${Math.round(r.feather || 0)}</td>` +
       `<td class="act"><div><button data-up="${r.id}" title="Raise"${i === n - 1 ? ' disabled' : ''}>^</button><button data-dn="${r.id}" title="Lower"${i === 0 ? ' disabled' : ''}>v</button><button data-del="${r.id}" title="Delete">x</button></div></td></tr>`;
   }
   $('#regions').innerHTML = h + '</table>';
@@ -1755,8 +1800,10 @@ function updateUI() {
   $('#clearQueueBtn').disabled = !n;
   $('#toAllBtn').disabled = n < 2 || !S.regions.length;
   $('#toNextBtn').disabled = S.cur < 0 || S.cur >= n - 1 || !S.regions.length;
+  $('#wholeBtn').disabled = !has;
   $('#detBtn').disabled = !has || S.busy;
   $('#detAllBtn').disabled = n < 2 || S.busy;
+  $('#exceptBtn').disabled = !has || S.busy;
   $('#stImg').textContent = has ? `${S.W}x${S.H}` : '--';
   $('#stHist').textContent = `${S.past.length}/${S.future.length}`;
   updatePanel(); updateRegions(); updateFiles();
@@ -1778,6 +1825,7 @@ $('#detShape').addEventListener('click', (e) => { const b = e.target.closest('bu
 $('#detRes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { det.res = +b.dataset.r; updateDetect(); } });
 $('#detBtn').addEventListener('click', detectCurrent);
 $('#detAllBtn').addEventListener('click', detectAll);
+$('#exceptBtn').addEventListener('click', coverExceptFaces);
 $('#modelBtn').addEventListener('click', () => $('#modelFile').click());
 $('#modelFile').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1835,6 +1883,7 @@ $('#colorHex').addEventListener('change', (e) => {
 });
 
 ['gx', 'gy', 'gw', 'gh'].forEach(id => $('#' + id).addEventListener('change', applyGeom));
+$('#wholeBtn').addEventListener('click', coverWhole);
 $('#dupBtn').addEventListener('click', duplicateSelected);
 $('#delBtn').addEventListener('click', deleteSelected);
 $('#clearBtn').addEventListener('click', () => { S.regions = []; S.selected = null; refreshNow(); commit(); msg('Regions cleared. Undo restores them.'); });
@@ -1965,11 +2014,12 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault(); return;
   }
   const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush', s: 'stamp' };
-  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise' };
+  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise', '5': 'keep' };
   if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
   if (effs[k]) { setEffect(effs[k]); return; }
   if (lk === 'q') { setQuick(!S.quick); return; }
   if (lk === 'h') { setOutlines(!S.outlines); return; }
+  if (lk === 'w') { coverWhole(); return; }
   if (lk === 'd') { detectCurrent(); return; }
   if (lk === 'x' && S.tool === 'stamp') { setStampSize(S.stamp.h, S.stamp.w); return; }
   if (lk === 'n' || k === 'PageDown') { e.preventDefault(); go(1); return; }
