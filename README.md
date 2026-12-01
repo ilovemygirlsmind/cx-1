@@ -55,7 +55,7 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 
 ## Text tool
 
-**Text** (`T`) finds the text in the image. The cursor becomes a text caret: drag across text as you would highlight it in a word processor, down to single letters and across lines, and what you highlighted is redacted with the current effect. Double-click takes a whole word.
+**Text** (`T`) finds the text in the image. The cursor becomes a text caret: drag across text as you would highlight it in a word processor, down to single letters and across lines, and what you highlighted is redacted with the current effect. Double-click takes a whole word. Right-click away from any text returns to the Select tool.
 
 - **Find**: type a word or phrase to highlight every match, then **Redact matches** in this file or **In all files** across the queue.
 - **Redact all text in this file** covers every word found.

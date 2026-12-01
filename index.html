@@ -502,7 +502,7 @@
           <dt>D</dt><dd>auto-detect in this file</dd>
           <dt>N P</dt><dd>next / previous file</dd>
           <dt>Enter</dt><dd>close lasso; next file (quick mode)</dd>
-          <dt>Right-click</dt><dd>region menu; on empty space: deselect, or canvas menu; quick mode: delete</dd>
+          <dt>Right-click</dt><dd>region menu; on empty space: deselect, or canvas menu; quick mode: delete; Text tool: back to Select</dd>
           <dt>Right-drag</dt><dd>erase (brush tool)</dd>
           <dt>[ ]</dt><dd>brush size</dd>
           <dt>{ }</dt><dd>feather</dd>
@@ -2106,6 +2106,12 @@ viewport.addEventListener('contextmenu', (e) => {
     if (hit) { S.regions = S.regions.filter(r => r !== hit); S.ghost = null; setSel([]); refreshNow(); commit(); msg('Region deleted.'); ghostRefresh(); }
     else if (S.multi.size) { setSel([]); drawOverlay(); updateUI(); }
     return;
+  }
+  if (S.tool === 'text' && !hit) {
+    // right-click away from any text backs out of the Text tool
+    const o = doc() && doc().ocr, p = stage.contains(e.target) ? toImg(e) : null;
+    const onText = o && p && o.words.some(w => p.x >= w.x && p.x <= w.x + w.w && p.y >= w.y && p.y <= w.y + w.h);
+    if (!onText) { setTool('select'); msg('Back to Select.'); return; }
   }
   if (hit) {
     if (!S.multi.has(hit.id)) { S.ghost = null; setOutlines(true, true); select(hit.id); schedule(); }
