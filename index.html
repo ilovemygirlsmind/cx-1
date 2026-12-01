@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Censoro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111214'/%3E%3Crect x='5' y='12' width='22' height='8' rx='1.5' fill='%23ff5a36'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --panel: #17181b;
+    --panel-2: #1e2024;
+    --line: #2a2d32;
+    --line-2: #383b42;
+    --text: #e9e9ec;
+    --muted: #9a9ca4;
+    --dim: #6b6e76;
+    --accent: #ff5a36;
+    --accent-ink: #1a0c07;
+    --radius: 8px;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); font: 13px/1.4 var(--font);
+    display: grid; grid-template-rows: 48px 1fr; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg.i { width: 18px; height: 18px; display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0;
+  }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: .02em; display: flex; align-items: center; gap: 0; white-space: nowrap; }
+  .brand .bar { background: var(--text); color: transparent; border-radius: 2px; margin-left: 1px; transition: color .2s, background .2s; }
+  .brand:hover .bar { background: var(--accent); }
+  .grow { flex: 1; }
+  .group { display: flex; align-items: center; gap: 4px; }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .btn {
+    height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-2);
+    background: var(--panel-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap; line-height: 1;
+  }
+  .btn:hover:not(:disabled) { border-color: #4a4e57; background: #24272c; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover:not(:disabled) { background: #ff6f50; border-color: #ff6f50; }
+  .btn.icon { width: 32px; padding: 0; }
+  .zoom-label { width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+
+  /* ---------- layout ---------- */
+  main { display: grid; grid-template-columns: 52px 1fr 280px; min-height: 0; }
+  .tools {
+    background: var(--panel); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
+  }
+  .tool {
+    width: 38px; height: 38px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+    display: grid; place-items: center; color: var(--muted); position: relative; padding: 0;
+  }
+  .tool:hover { color: var(--text); background: var(--panel-2); }
+  .tool.active { color: var(--accent-ink); background: var(--accent); }
+  .tool .k { position: absolute; right: 3px; bottom: 1px; font: 600 9px/1 var(--mono); opacity: .55; }
+
+  #viewport { position: relative; overflow: auto; background:
+      repeating-conic-gradient(#141518 0 25%, #111215 0 50%) 0 0 / 20px 20px; min-width: 0; min-height: 0; }
+  #stageWrap { min-width: 100%; min-height: 100%; width: max-content; height: max-content; display: grid; place-items: center; padding: 32px; }
+  #stage { position: relative; line-height: 0; box-shadow: 0 10px 40px rgba(0,0,0,.5); touch-action: none; }
+  #stage.hidden { display: none; }
+  #canvas { display: block; }
+  #canvas.pixelated { image-rendering: pixelated; }
+  #overlay { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+
+  .empty {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
+  }
+  .empty.hidden { display: none; }
+  .drop-card {
+    width: min(440px, 100%); border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 36px 28px;
+    text-align: center; background: rgba(23,24,27,.85); backdrop-filter: blur(6px);
+  }
+  .drop-card h1 { margin: 14px 0 6px; font-size: 20px; letter-spacing: -.01em; }
+  .drop-card p { margin: 0 0 20px; color: var(--muted); }
+  .drop-card .glyph { width: 64px; height: 64px; margin: 0 auto; border-radius: 14px; background: var(--panel-2); display: grid; place-items: center; }
+  .drop-card .glyph svg { width: 30px; height: 30px; }
+  .drop-card small { display: block; margin-top: 18px; color: var(--dim); }
+  body.dragging #viewport { outline: 2px dashed var(--accent); outline-offset: -8px; }
+
+  /* ---------- side panel ---------- */
+  .panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+  .sec { padding: 14px 14px 16px; border-bottom: 1px solid var(--line); }
+  .sec h2 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sec h2 .tag { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--dim); font-size: 11px; }
+  .sec h2 .tag.on { color: var(--accent); }
+  .effects { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .eff {
+    height: 38px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--panel-2);
+    display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 0 10px; color: var(--muted); min-width: 0;
+  }
+  .eff span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eff:hover { color: var(--text); border-color: #4a4e57; }
+  .eff.active { border-color: var(--accent); color: var(--text); background: rgba(255,90,54,.1); }
+  .eff.active svg { color: var(--accent); }
+  .row { margin-top: 14px; }
+  .hidden { display: none !important; }
+  .row-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; color: var(--muted); }
+  .row-head b { color: var(--text); font-weight: 500; font-family: var(--mono); font-size: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+  .swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .sw { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line-2); padding: 0; }
+  .sw.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sw-custom { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line-2); padding: 0; overflow: hidden; position: relative;
+    background: conic-gradient(#ff4d4d, #ffd400, #3ddc84, #36b6ff, #a46bff, #ff4d4d); cursor: pointer; }
+  .sw-custom.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sw-custom input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; opacity: 0; cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; margin-top: 14px; }
+  .btn-row .btn { flex: 1; min-width: 0; }
+  .note { margin: 10px 0 0; color: var(--dim); font-size: 12px; }
+
+  .layers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .layer {
+    display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 4px 0 8px; border-radius: 6px;
+    border: 1px solid transparent; cursor: pointer; color: var(--muted);
+  }
+  .layer:hover { background: var(--panel-2); color: var(--text); }
+  .layer.active { border-color: var(--accent); color: var(--text); background: rgba(255,90,54,.08); }
+  .layer .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layer .del { width: 26px; height: 26px; border: 0; background: transparent; border-radius: 5px; display: grid; place-items: center; color: var(--dim); padding: 0; }
+  .layer .del:hover { color: var(--text); background: #2c2f35; }
+  .layer .del svg { width: 14px; height: 14px; }
+  .layers-empty { color: var(--dim); font-size: 12px; }
+
+  select.inp { width: 100%; height: 32px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); padding: 0 8px; }
+  .kbd { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; color: var(--muted); font-size: 12px; }
+  .kbd kbd { font: 11px/1 var(--mono); color: var(--text); background: var(--panel-2); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 3px 5px; white-space: nowrap; justify-self: start; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0;
+    background: #2a2c31; color: var(--text); border: 1px solid var(--line-2); padding: 9px 14px; border-radius: 8px;
+    transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 820px) {
+    body { grid-template-rows: 48px 1fr; }
+    main { grid-template-columns: 1fr; grid-template-rows: 46px 1fr minmax(0, 40vh); }
+    .tools { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 8px; }
+    .panel { border-left: 0; border-top: 1px solid var(--line); }
+    .hide-sm { display: none !important; }
+    .topbar { gap: 8px; padding: 0 8px; }
+    #exportBtn { width: 32px; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" title="censoro">cens<span class="bar">oro</span></div>
+  <div class="sep hide-sm"></div>
+  <div class="group">
+    <button class="btn" id="openBtn" title="Open image (Ctrl+O)">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 20h16M12 15V4M7 9l5-5 5 5"/></svg><span class="hide-sm">Open</span>
+    </button>
+    <button class="btn icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>
+      <svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button class="btn icon" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>
+      <svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+    </button>
+  </div>
+  <div class="grow"></div>
+  <div class="group">
+    <button class="btn icon" id="zoomOut" title="Zoom out (Ctrl+−)">
+      <svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+    </button>
+    <span class="zoom-label hide-sm" id="zoomLabel">—</span>
+    <button class="btn icon" id="zoomIn" title="Zoom in (Ctrl+=)">
+      <svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>
+    </button>
+    <button class="btn" id="zoomFit" title="Fit to window (Ctrl+0)">Fit</button>
+  </div>
+  <div class="sep hide-sm"></div>
+  <button class="btn primary" id="exportBtn" title="Download (Ctrl+S)" disabled>
+    <svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span class="hide-sm">Export</span>
+  </button>
+</header>
+
+<main>
+  <nav class="tools" aria-label="Tools">
+    <button class="tool" data-tool="select" title="Select / move (V)">
+      <svg class="i" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span class="k">V</span>
+    </button>
+    <button class="tool active" data-tool="rect" title="Rectangle (R)">
+      <svg class="i" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg><span class="k">R</span>
+    </button>
+    <button class="tool" data-tool="ellipse" title="Ellipse (E)">
+      <svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg><span class="k">E</span>
+    </button>
+    <button class="tool" data-tool="brush" title="Brush (B)">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 17c3-6 5 2 8-3s4-7 8-6"/></svg><span class="k">B</span>
+    </button>
+  </nav>
+
+  <section id="viewport">
+    <div id="stageWrap">
+      <div id="stage" class="hidden">
+        <canvas id="canvas" width="1" height="1"></canvas>
+        <svg id="overlay" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <g id="regionsG"></g>
+          <circle id="cursorC" r="0" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>
+        </svg>
+      </div>
+    </div>
+    <div class="empty" id="empty">
+      <div class="drop-card">
+        <div class="glyph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="10" width="12" height="4" fill="currentColor" stroke="none"/></svg></div>
+        <h1>Censor an image</h1>
+        <p>Drop an image here, paste one, or open a file.<br>Then drag over anything you want hidden.</p>
+        <button class="btn primary" id="openBtn2">Open image</button>
+        <small>Everything stays on your device. Nothing is uploaded.</small>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="sec">
+      <h2>Effect <span class="tag" id="editTag">for new regions</span></h2>
+      <div class="effects">
+        <button class="eff" data-effect="blur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="6.5" opacity=".55"/><circle cx="12" cy="12" r="9.5" opacity=".25"/></svg><span>Blur</span></button>
+        <button class="eff active" data-effect="pixelate"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/><rect x="13" y="4" width="7" height="7" opacity=".45"/><rect x="4" y="13" width="7" height="7" opacity=".45"/></svg><span>Pixelate</span></button>
+        <button class="eff" data-effect="bar"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="1" fill="currentColor"/></svg><span>Bar</span></button>
+        <button class="eff" data-effect="noise"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h2M10 5h1M15 5h3M6 9h3M13 9h1M17 9h3M4 13h1M8 13h3M15 13h2M5 17h3M11 17h1M15 17h4"/></svg><span>Static</span></button>
+      </div>
+
+      <div class="row" id="amountRow">
+        <div class="row-head"><span id="amountLabel">Strength</span><b id="amountVal">16 px</b></div>
+        <input type="range" id="amount" min="2" max="200" value="16">
+      </div>
+
+      <div class="row hidden" id="colorRow">
+        <div class="row-head"><span>Colour</span><b id="colorVal">#000000</b></div>
+        <div class="swatches" id="swatches">
+          <button class="sw" data-color="#000000" style="background:#000" title="Black"></button>
+          <button class="sw" data-color="#ffffff" style="background:#fff" title="White"></button>
+          <button class="sw" data-color="#808080" style="background:#808080" title="Grey"></button>
+          <button class="sw" data-color="#ff5a36" style="background:#ff5a36" title="Orange"></button>
+          <button class="sw" data-color="#ffd400" style="background:#ffd400" title="Yellow"></button>
+          <label class="sw-custom" title="Custom colour"><input type="color" id="colorPick" value="#000000"></label>
+        </div>
+      </div>
+
+      <div class="row hidden" id="brushRow">
+        <div class="row-head"><span>Brush size</span><b id="brushVal">40 px</b></div>
+        <input type="range" id="brush" min="4" max="400" value="40">
+      </div>
+
+      <div class="btn-row hidden" id="selActions">
+        <button class="btn" id="dupBtn" title="Duplicate (Ctrl+D)">Duplicate</button>
+        <button class="btn" id="delBtn" title="Delete (Del)">Delete</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Regions <span class="tag" id="regionCount">0</span></h2>
+      <ul class="layers" id="layers"></ul>
+      <div class="layers-empty" id="layersEmpty">Nothing censored yet.</div>
+      <div class="btn-row hidden" id="clearRow"><button class="btn" id="clearBtn">Clear all</button></div>
+    </div>
+
+    <div class="sec">
+      <h2>Export</h2>
+      <select class="inp" id="format">
+        <option value="image/png">PNG</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+      <div class="row hidden" id="qualityRow">
+        <div class="row-head"><span>Quality</span><b id="qualityVal">92</b></div>
+        <input type="range" id="quality" min="40" max="100" value="92">
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="downloadBtn" disabled>Download</button>
+        <button class="btn" id="copyBtn" disabled>Copy</button>
+      </div>
+      <p class="note">Exports at full resolution with metadata (EXIF, GPS) removed.</p>
+    </div>
+
+    <div class="sec hide-sm">
+      <h2>Shortcuts</h2>
+      <div class="kbd">
+        <kbd>V R E B</kbd><span>Select, rect, ellipse, brush</span>
+        <kbd>1 2 3 4</kbd><span>Blur, pixelate, bar, static</span>
+        <kbd>Shift</kbd><span>Square / circle while drawing</span>
+        <kbd>[ ]</kbd><span>Brush size</span>
+        <kbd>Space</kbd><span>Hold and drag to pan</span>
+        <kbd>Ctrl wheel</kbd><span>Zoom</span>
+        <kbd>Arrows</kbd><span>Nudge selection</span>
+        <kbd>Del</kbd><span>Delete selection</span>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+const canvas = $('#canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const overlay = $('#overlay');
+const regionsG = $('#regionsG');
+const cursorC = $('#cursorC');
+const stage = $('#stage');
+const viewport = $('#viewport');
+
+/* ------------------------------------------------------------------ state */
+const EFFECTS = {
+  blur:     { label: 'Blur',     amountLabel: 'Radius',     min: 2, max: 200 },
+  pixelate: { label: 'Pixelate', amountLabel: 'Block size', min: 2, max: 200 },
+  bar:      { label: 'Bar' },
+  noise:    { label: 'Static',   amountLabel: 'Grain',      min: 1, max: 60 },
+};
+const SHAPES = { rect: 'Rectangle', ellipse: 'Ellipse', brush: 'Brush' };
+
+const S = {
+  img: null,               // canvas holding the original pixels
+  W: 0, H: 0,
+  name: 'image',
+  regions: [],
+  selected: null,
+  tool: 'rect',
+  defaults: { effect: 'pixelate', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40 },
+  scale: 1,
+  cur: '[]', past: [], future: [],
+};
+let nextId = 1;
+
+/* ----------------------------------------------------------- utilities */
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mod = (a, n) => ((a % n) + n) % n;
+const byId = (id) => S.regions.find(r => r.id === id);
+const idxOf = (id) => S.regions.findIndex(r => r.id === id);
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const FILTER_OK = (() => {
+  try { const c = mk(2, 2).getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; }
+  catch { return false; }
+})();
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ------------------------------------------------------------- effects */
+// Average pixels in blocks aligned to an absolute grid (ox, oy = offset of
+// the data's origin within that grid). Alpha-weighted.
+function pixelateData(img, w, h, block, ox, oy) {
+  const d = img.data;
+  for (let by = -oy; by < h; by += block) {
+    const y0 = Math.max(0, by), y1 = Math.min(h, by + block);
+    for (let bx = -ox; bx < w; bx += block) {
+      const x0 = Math.max(0, bx), x1 = Math.min(w, bx + block);
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let y = y0; y < y1; y++) {
+        let i = (y * w + x0) * 4;
+        for (let x = x0; x < x1; x++, i += 4) {
+          const al = d[i + 3]; r += d[i] * al; g += d[i + 1] * al; b += d[i + 2] * al; a += al;
+        }
+      }
+      const n = (x1 - x0) * (y1 - y0);
+      const R = a ? r / a : 0, G = a ? g / a : 0, B = a ? b / a : 0, A = a / n;
+      for (let y = y0; y < y1; y++) {
+        let i = (y * w + x0) * 4;
+        for (let x = x0; x < x1; x++, i += 4) { d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = A; }
+      }
+    }
+  }
+}
+
+function fxPixelate(src, bb, block) {
+  block = Math.max(1, Math.round(block));
+  const out = mk(bb.w, bb.h), oc = out.getContext('2d');
+  const id = src.getContext('2d').getImageData(bb.x, bb.y, bb.w, bb.h);
+  pixelateData(id, bb.w, bb.h, block, mod(bb.x, block), mod(bb.y, block));
+  oc.putImageData(id, 0, 0);
+  return out;
+}
+
+function fxBlur(src, bb, radius) {
+  const pad = Math.ceil(radius * 3) + 2;
+  const sx = Math.max(0, bb.x - pad), sy = Math.max(0, bb.y - pad);
+  const ex = Math.min(S.W, bb.x + bb.w + pad), ey = Math.min(S.H, bb.y + bb.h + pad);
+  const cw = ex - sx, ch = ey - sy;
+  const ew = bb.w + pad * 2, eh = bb.h + pad * 2;
+  const offX = sx - (bb.x - pad), offY = sy - (bb.y - pad);
+
+  // padded copy with edge pixels replicated past the image border
+  const ext = mk(ew, eh), ec = ext.getContext('2d', { willReadFrequently: true });
+  ec.imageSmoothingEnabled = false;
+  ec.drawImage(src, sx, sy, cw, ch, offX, offY, cw, ch);
+  if (offX > 0) ec.drawImage(ext, offX, offY, 1, ch, 0, offY, offX, ch);
+  const right = ew - (offX + cw);
+  if (right > 0) ec.drawImage(ext, offX + cw - 1, offY, 1, ch, offX + cw, offY, right, ch);
+  if (offY > 0) ec.drawImage(ext, 0, offY, ew, 1, 0, 0, ew, offY);
+  const bottom = eh - (offY + ch);
+  if (bottom > 0) ec.drawImage(ext, 0, offY + ch - 1, ew, 1, 0, offY + ch, ew, bottom);
+
+  // Harden: average into small blocks first so the blur can't be "un-blurred".
+  const block = Math.max(1, Math.round(radius / 4));
+  if (block > 1) {
+    const id = ec.getImageData(0, 0, ew, eh);
+    pixelateData(id, ew, eh, block, mod(bb.x - pad, block), mod(bb.y - pad, block));
+    ec.putImageData(id, 0, 0);
+  }
+
+  const out = mk(bb.w, bb.h), oc = out.getContext('2d');
+  if (FILTER_OK) {
+    const tmp = mk(ew, eh), tc = tmp.getContext('2d');
+    tc.filter = `blur(${radius}px)`;
+    tc.drawImage(ext, 0, 0);
+    oc.drawImage(tmp, pad, pad, bb.w, bb.h, 0, 0, bb.w, bb.h);
+  } else {
+    // Fallback: repeated down/up-sampling approximates a gaussian.
+    let cur = ext;
+    const f = Math.max(1, radius / 1.5);
+    for (let pass = 0; pass < 3; pass++) {
+      const sw = Math.max(1, Math.round(ew / f)), sh = Math.max(1, Math.round(eh / f));
+      const small = mk(sw, sh), sc = small.getContext('2d');
+      sc.imageSmoothingQuality = 'high'; sc.drawImage(cur, 0, 0, sw, sh);
+      const big = mk(ew, eh), bc = big.getContext('2d');
+      bc.imageSmoothingQuality = 'high'; bc.drawImage(small, 0, 0, ew, eh);
+      cur = big;
+    }
+    oc.drawImage(cur, pad, pad, bb.w, bb.h, 0, 0, bb.w, bb.h);
+  }
+  return out;
+}
+
+function fxNoise(bb, grain, seed) {
+  grain = Math.max(1, Math.round(grain));
+  const sw = Math.ceil(bb.w / grain), sh = Math.ceil(bb.h / grain);
+  const small = mk(sw, sh), sc = small.getContext('2d');
+  const id = sc.createImageData(sw, sh), d = id.data;
+  const rnd = mulberry32(seed);
+  for (let i = 0; i < d.length; i += 4) {
+    const v = (rnd() * 255) | 0;
+    d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+  }
+  sc.putImageData(id, 0, 0);
+  const out = mk(bb.w, bb.h), oc = out.getContext('2d');
+  oc.imageSmoothingEnabled = false;
+  oc.drawImage(small, 0, 0, sw * grain, sh * grain);
+  return out;
+}
+
+function fxBar(bb, color) {
+  const out = mk(bb.w, bb.h), oc = out.getContext('2d');
+  oc.fillStyle = color; oc.fillRect(0, 0, bb.w, bb.h);
+  return out;
+}
+
+/* ------------------------------------------------------------ geometry */
+function intBox(r) {
+  const x0 = Math.max(0, Math.floor(r.x)), y0 = Math.max(0, Math.floor(r.y));
+  const x1 = Math.min(S.W, Math.ceil(r.x + r.w)), y1 = Math.min(S.H, Math.ceil(r.y + r.h));
+  if (x1 - x0 < 1 || y1 - y0 < 1) return null;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+function brushBounds(r) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const [x, y] of r.points) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; }
+  const h = r.size / 2;
+  r.x = a - h; r.y = b - h; r.w = c - a + r.size; r.h = d - b + r.size;
+}
+
+function tracePath(c, r, dx, dy) {
+  c.beginPath();
+  if (r.shape === 'ellipse') {
+    c.ellipse(r.x + r.w / 2 + dx, r.y + r.h / 2 + dy, Math.max(.1, r.w / 2), Math.max(.1, r.h / 2), 0, 0, Math.PI * 2);
+  } else if (r.shape === 'brush') {
+    const p = r.points;
+    c.moveTo(p[0][0] + dx, p[0][1] + dy);
+    for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] + dx, p[i][1] + dy);
+  } else {
+    c.rect(r.x + dx, r.y + dy, r.w, r.h);
+  }
+}
+
+function drawRegion(c, r) {
+  const bb = intBox(r);
+  if (!bb) return;
+  let e;
+  if (r.effect === 'blur') e = fxBlur(c.canvas, bb, r.amount);
+  else if (r.effect === 'pixelate') e = fxPixelate(c.canvas, bb, r.amount);
+  else if (r.effect === 'noise') e = fxNoise(bb, r.amount, r.seed);
+  else e = fxBar(bb, r.color);
+
+  if (r.shape !== 'rect') {
+    const ec = e.getContext('2d');
+    ec.globalCompositeOperation = 'destination-in';
+    if (r.shape === 'brush') {
+      ec.lineCap = 'round'; ec.lineJoin = 'round'; ec.lineWidth = r.size;
+      if (r.points.length === 1) {
+        ec.beginPath(); ec.arc(r.points[0][0] - bb.x, r.points[0][1] - bb.y, r.size / 2, 0, Math.PI * 2); ec.fill();
+      } else { tracePath(ec, r, -bb.x, -bb.y); ec.stroke(); }
+    } else { tracePath(ec, r, -bb.x, -bb.y); ec.fill(); }
+  }
+  c.drawImage(e, bb.x, bb.y);
+}
+
+function hitRegion(r, p, slop = 0) {
+  if (r.shape === 'rect') return p.x >= r.x - slop && p.x <= r.x + r.w + slop && p.y >= r.y - slop && p.y <= r.y + r.h + slop;
+  if (r.shape === 'ellipse') {
+    const rx = r.w / 2 + slop, ry = r.h / 2 + slop;
+    const dx = (p.x - (r.x + r.w / 2)) / rx, dy = (p.y - (r.y + r.h / 2)) / ry;
+    return dx * dx + dy * dy <= 1;
+  }
+  const lim = r.size / 2 + slop, pts = r.points;
+  if (pts.length === 1) return Math.hypot(p.x - pts[0][0], p.y - pts[0][1]) <= lim;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+    const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1;
+    const t = clamp(((p.x - ax) * vx + (p.y - ay) * vy) / L, 0, 1);
+    if (Math.hypot(p.x - (ax + t * vx), p.y - (ay + t * vy)) <= lim) return true;
+  }
+  return false;
+}
+
+function inBox(r, p, slop = 0) {
+  return p.x >= r.x - slop && p.x <= r.x + r.w + slop && p.y >= r.y - slop && p.y <= r.y + r.h + slop;
+}
+
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+function handlePos(r, h) {
+  const x = h.includes('w') ? r.x : h.includes('e') ? r.x + r.w : r.x + r.w / 2;
+  const y = h.includes('n') ? r.y : h.includes('s') ? r.y + r.h : r.y + r.h / 2;
+  return { x, y };
+}
+function hitHandle(r, p) {
+  const tol = 9 / S.scale;
+  for (const h of HANDLES) {
+    const q = handlePos(r, h);
+    if (Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol) return h;
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------ rendering */
+// cache = composite of regions[0 .. index-1], so dragging region `index`
+// only re-renders from there up.
+let cache = null;
+
+function renderAll() {
+  cache = null;
+  if (!S.img) return;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, S.W, S.H);
+  ctx.drawImage(S.img, 0, 0);
+  for (const r of S.regions) drawRegion(ctx, r);
+}
+
+function buildCache(index, fromCurrent) {
+  const c = mk(S.W, S.H), cc = c.getContext('2d', { willReadFrequently: true });
+  if (fromCurrent) cc.drawImage(canvas, 0, 0);
+  else {
+    cc.drawImage(S.img, 0, 0);
+    for (let i = 0; i < index; i++) drawRegion(cc, S.regions[i]);
+  }
+  cache = { index, canvas: c };
+}
+
+function renderFrom(index) {
+  if (!cache || cache.index !== index) buildCache(index, false);
+  ctx.clearRect(0, 0, S.W, S.H);
+  ctx.drawImage(cache.canvas, 0, 0);
+  for (let i = index; i < S.regions.length; i++) drawRegion(ctx, S.regions[i]);
+}
+
+let rafPending = null;
+function schedule(fromId) {
+  // fromId: id of the region being edited (fast path) or null (full render)
+  if (rafPending === null) rafPending = fromId === undefined ? null : fromId;
+  else if (rafPending !== fromId) rafPending = 'all';
+  if (schedule.raf) return;
+  schedule.raf = requestAnimationFrame(() => {
+    schedule.raf = 0;
+    const f = rafPending; rafPending = null;
+    const i = (f === null || f === 'all') ? -1 : idxOf(f);
+    if (i < 0) renderAll(); else renderFrom(i);
+    drawOverlay();
+  });
+}
+function refreshNow() { renderAll(); drawOverlay(); }
+
+function drawOverlay() {
+  if (!S.img) return;
+  const k = 1 / S.scale;
+  let html = '';
+  for (const r of S.regions) {
+    const sel = r.id === S.selected;
+    if (sel) continue;
+    html += outlineSvg(r, 'rgba(255,255,255,.55)', '4 4');
+  }
+  const s = byId(S.selected);
+  if (s) {
+    if (s.shape !== 'rect') html += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" stroke="rgba(255,90,54,.5)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    html += outlineSvg(s, '#ff5a36', '');
+    const hs = 8 * k;
+    for (const h of HANDLES) {
+      const q = handlePos(s, h);
+      html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#ff5a36" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    }
+  }
+  regionsG.innerHTML = html;
+}
+
+function outlineSvg(r, color, dash) {
+  const common = `fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${dash ? `stroke-dasharray="${dash}"` : ''}`;
+  if (r.shape === 'ellipse') return `<ellipse cx="${r.x + r.w / 2}" cy="${r.y + r.h / 2}" rx="${Math.abs(r.w / 2)}" ry="${Math.abs(r.h / 2)}" ${common}/>`;
+  if (r.shape === 'brush') return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="${r.size / 2}" ${common}/>`;
+  return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" ${common}/>`;
+}
+
+/* -------------------------------------------------------------- history */
+const serialize = () => JSON.stringify(S.regions);
+function commit() {
+  const snap = serialize();
+  if (snap === S.cur) return;
+  S.past.push(S.cur); S.cur = snap; S.future = [];
+  if (S.past.length > 200) S.past.shift();
+  updateUI();
+}
+function restore(snap) {
+  S.regions = JSON.parse(snap);
+  if (!byId(S.selected)) S.selected = null;
+  refreshNow(); updateUI();
+}
+function undo() { if (!S.past.length) return; S.future.push(S.cur); S.cur = S.past.pop(); restore(S.cur); }
+function redo() { if (!S.future.length) return; S.past.push(S.cur); S.cur = S.future.pop(); restore(S.cur); }
+
+/* ------------------------------------------------------------ image I/O */
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) { toast('That file isn’t an image'); return; }
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    setImage(im, im.naturalWidth, im.naturalHeight, file.name || 'image');
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Couldn’t read that image'); };
+  im.src = url;
+}
+
+function setImage(source, w, h, name) {
+  const c = mk(w, h);
+  c.getContext('2d').drawImage(source, 0, 0, w, h);
+  S.img = c; S.W = w; S.H = h;
+  S.name = (name || 'image').replace(/\.[^.]+$/, '') || 'image';
+  S.regions = []; S.selected = null; S.cur = '[]'; S.past = []; S.future = [];
+  canvas.width = w; canvas.height = h;
+  overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  $('#stage').classList.remove('hidden');
+  $('#empty').classList.add('hidden');
+  fitZoom();
+  refreshNow(); updateUI();
+  syncDefaultsToImage();
+}
+
+// scale default strengths to the image so they look sensible at any size
+function syncDefaultsToImage() {
+  const m = Math.max(S.W, S.H);
+  S.defaults.amount.pixelate = clamp(Math.round(m / 45), 4, 200);
+  S.defaults.amount.blur = clamp(Math.round(m / 60), 4, 200);
+  S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
+  S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
+  updatePanel();
+}
+
+function exportBlob(type, quality) {
+  renderAll(); drawOverlay();
+  let src = canvas;
+  if (type === 'image/jpeg') {
+    src = mk(S.W, S.H);
+    const c = src.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, S.W, S.H); c.drawImage(canvas, 0, 0);
+  }
+  return new Promise((res, rej) => src.toBlob(b => b ? res(b) : rej(new Error('encode failed')), type, quality));
+}
+
+async function download() {
+  if (!S.img) return;
+  const type = $('#format').value, q = +$('#quality').value / 100;
+  try {
+    const blob = await exportBlob(type, q);
+    const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${S.name}-censored.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(`Saved ${a.download}`);
+  } catch { toast('Export failed'); }
+}
+
+async function copyImage() {
+  if (!S.img) return;
+  try {
+    if (!navigator.clipboard || !window.ClipboardItem) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportBlob('image/png') })]);
+    toast('Copied to clipboard');
+  } catch { toast('Clipboard isn’t available here — use Download'); }
+}
+
+/* ----------------------------------------------------------------- zoom */
+function setScale(s, anchor) {
+  if (!S.img) return;
+  s = clamp(s, 0.02, 32);
+  let before;
+  if (anchor) {
+    const rc = canvas.getBoundingClientRect();
+    before = { ix: (anchor.x - rc.left) / rc.width * S.W, iy: (anchor.y - rc.top) / rc.height * S.H };
+  }
+  S.scale = s;
+  const w = Math.round(S.W * s) + 'px', h = Math.round(S.H * s) + 'px';
+  canvas.style.width = w; canvas.style.height = h;
+  overlay.style.width = w; overlay.style.height = h;
+  canvas.classList.toggle('pixelated', s >= 2);
+  $('#zoomLabel').textContent = (s >= 10 ? Math.round(s * 100) : +(s * 100).toFixed(s < .1 ? 1 : 0)) + '%';
+  if (anchor) {
+    const rc = canvas.getBoundingClientRect();
+    const nx = rc.left + before.ix / S.W * rc.width, ny = rc.top + before.iy / S.H * rc.height;
+    viewport.scrollLeft += nx - anchor.x; viewport.scrollTop += ny - anchor.y;
+  }
+  drawOverlay(); updateCursorCircle();
+}
+function fitZoom() {
+  const vw = viewport.clientWidth - 64, vh = viewport.clientHeight - 64;
+  setScale(Math.min(vw / S.W, vh / S.H, 1));
+}
+function zoomStep(dir, anchor) {
+  const steps = [.02, .05, .1, .15, .25, .33, .5, .67, .75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+  const s = S.scale;
+  const next = dir > 0 ? steps.find(v => v > s + 1e-6) : [...steps].reverse().find(v => v < s - 1e-6);
+  const rc = viewport.getBoundingClientRect();
+  setScale(next ?? s, anchor || { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 });
+}
+
+/* ------------------------------------------------------------- pointer */
+function toImg(e) {
+  const rc = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rc.left) / rc.width * S.W, y: (e.clientY - rc.top) / rc.height * S.H };
+}
+
+let drag = null;
+let spaceDown = false;
+let lastPointer = null;
+
+function newRegion(shape, p) {
+  const eff = S.defaults.effect;
+  const r = {
+    id: nextId++, shape, effect: eff,
+    amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color,
+    seed: (Math.random() * 2 ** 31) | 0,
+    x: p.x, y: p.y, w: 0, h: 0,
+  };
+  if (shape === 'brush') { r.size = S.defaults.brush; r.points = [[p.x, p.y]]; brushBounds(r); }
+  return r;
+}
+
+stage.addEventListener('pointerdown', (e) => {
+  if (!S.img) return;
+  if (e.button === 1 || (e.button === 0 && spaceDown)) {
+    drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, sl: viewport.scrollLeft, st: viewport.scrollTop };
+    stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; e.preventDefault(); return;
+  }
+  if (e.button !== 0) return;
+  e.preventDefault();
+  stage.setPointerCapture(e.pointerId);
+  const p = toImg(e);
+  const sel = byId(S.selected);
+
+  if (sel) {
+    const h = hitHandle(sel, p);
+    if (h) { startEdit(sel, { mode: 'resize', handle: h, start: p }); return; }
+    if (canGrab(sel, p)) { startEdit(sel, { mode: 'move', start: p }); return; }
+  }
+
+  if (S.tool === 'select') {
+    for (let i = S.regions.length - 1; i >= 0; i--) {
+      if (hitRegion(S.regions[i], p, 4 / S.scale)) { select(S.regions[i].id); startEdit(S.regions[i], { mode: 'move', start: p }); return; }
+    }
+    select(null); return;
+  }
+
+  // draw a new region (cache = what's on screen right now)
+  renderAll();
+  buildCache(S.regions.length, true);
+  const r = newRegion(S.tool, p);
+  S.regions.push(r);
+  S.selected = r.id;
+  drag = { mode: 'draw', id: r.id, start: p, last: p };
+  schedule(r.id); updateUI();
+});
+
+// grab the selection to move it: anywhere in its box with the select tool,
+// on the shape itself with rect/ellipse, never with the brush (keep painting)
+function canGrab(sel, p) {
+  if (S.tool === 'select') return inBox(sel, p);
+  if (S.tool === 'brush') return false;
+  return hitRegion(sel, p, 4 / S.scale);
+}
+
+function startEdit(r, d) {
+  drag = { ...d, id: r.id, orig: JSON.parse(JSON.stringify(r)) };
+}
+
+window.addEventListener('pointermove', (e) => {
+  lastPointer = e;
+  if (!S.img) return;
+  const p = toImg(e);
+  if (!drag) updateHoverCursor(p);
+  updateCursorCircle(p);
+  if (!drag) return;
+
+  if (drag.mode === 'pan') {
+    viewport.scrollLeft = drag.sl - (e.clientX - drag.sx);
+    viewport.scrollTop = drag.st - (e.clientY - drag.sy);
+    return;
+  }
+  const r = byId(drag.id); if (!r) return;
+
+  if (drag.mode === 'draw') {
+    if (r.shape === 'brush') {
+      const last = r.points[r.points.length - 1];
+      if (Math.hypot(p.x - last[0], p.y - last[1]) >= Math.max(1, r.size / 10)) { r.points.push([p.x, p.y]); brushBounds(r); }
+    } else {
+      let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      if (e.shiftKey) { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; }
+      if (e.altKey) {
+        r.x = drag.start.x - Math.abs(dx); r.y = drag.start.y - Math.abs(dy); r.w = Math.abs(dx) * 2; r.h = Math.abs(dy) * 2;
+      } else {
+        r.x = Math.min(drag.start.x, drag.start.x + dx); r.y = Math.min(drag.start.y, drag.start.y + dy);
+        r.w = Math.abs(dx); r.h = Math.abs(dy);
+      }
+    }
+  } else if (drag.mode === 'move') {
+    const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    moveTo(r, drag.orig, dx, dy);
+  } else if (drag.mode === 'resize') {
+    resizeTo(r, drag.orig, drag.handle, p, e.shiftKey);
+  }
+  schedule(r.id);
+});
+
+function moveTo(r, o, dx, dy) {
+  r.x = o.x + dx; r.y = o.y + dy;
+  if (r.shape === 'brush') r.points = o.points.map(([x, y]) => [x + dx, y + dy]);
+}
+
+function resizeTo(r, o, h, p, keepRatio) {
+  let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+  if (h.includes('w')) x0 = p.x; if (h.includes('e')) x1 = p.x;
+  if (h.includes('n')) y0 = p.y; if (h.includes('s')) y1 = p.y;
+  if (keepRatio && h.length === 2 && o.w > 0 && o.h > 0) {
+    const ratio = o.w / o.h;
+    let w = x1 - x0, hh = y1 - y0;
+    if (Math.abs(w) / ratio > Math.abs(hh)) hh = Math.sign(hh || 1) * Math.abs(w) / ratio; else w = Math.sign(w || 1) * Math.abs(hh) * ratio;
+    if (h.includes('w')) x0 = x1 - w; else x1 = x0 + w;
+    if (h.includes('n')) y0 = y1 - hh; else y1 = y0 + hh;
+  }
+  const nx = Math.min(x0, x1), ny = Math.min(y0, y1);
+  const nw = Math.max(1, Math.abs(x1 - x0)), nh = Math.max(1, Math.abs(y1 - y0));
+  if (r.shape === 'brush') {
+    // scale the stroke's centre-line; the brush width stays the same
+    const half = o.size / 2;
+    const ix = o.x + half, iy = o.y + half, iw = Math.max(1e-6, o.w - o.size), ih = Math.max(1e-6, o.h - o.size);
+    const tx = nx + half, ty = ny + half, tw = Math.max(0, nw - o.size), th = Math.max(0, nh - o.size);
+    const fx = x1 < x0, fy = y1 < y0;
+    r.points = o.points.map(([x, y]) => {
+      let u = o.w - o.size > 0 ? (x - ix) / iw : .5, v = o.h - o.size > 0 ? (y - iy) / ih : .5;
+      if (fx) u = 1 - u; if (fy) v = 1 - v;
+      return [tx + u * tw, ty + v * th];
+    });
+    brushBounds(r);
+  } else { r.x = nx; r.y = ny; r.w = nw; r.h = nh; }
+}
+
+window.addEventListener('pointerup', (e) => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.mode === 'pan') { stage.style.cursor = ''; updateHoverCursor(toImg(e)); return; }
+  const r = byId(d.id);
+  if (d.mode === 'draw' && r && r.shape !== 'brush' && (r.w * S.scale < 4 || r.h * S.scale < 4)) {
+    // a click, not a drag: discard and treat as "deselect"
+    S.regions = S.regions.filter(x => x.id !== r.id);
+    S.selected = null;
+    if (cache) { ctx.clearRect(0, 0, S.W, S.H); ctx.drawImage(cache.canvas, 0, 0); }
+    cache = null; drawOverlay(); updateUI();
+    return;
+  }
+  cache = null;
+  commit(); drawOverlay(); updateUI();
+});
+window.addEventListener('pointercancel', () => { if (drag) { drag = null; cache = null; commit(); refreshNow(); } });
+
+const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
+function updateHoverCursor(p) {
+  if (spaceDown) { stage.style.cursor = 'grab'; return; }
+  const sel = byId(S.selected);
+  if (sel) {
+    const h = hitHandle(sel, p);
+    if (h) { stage.style.cursor = CURSORS[h]; return; }
+    if (canGrab(sel, p)) { stage.style.cursor = 'move'; return; }
+  }
+  if (S.tool === 'select') {
+    stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default';
+  } else stage.style.cursor = S.tool === 'brush' ? 'none' : 'crosshair';
+}
+
+function updateCursorCircle(p) {
+  if (!p && lastPointer && S.img) p = toImg(lastPointer);
+  const show = S.tool === 'brush' && p && !spaceDown && !(drag && drag.mode !== 'draw') &&
+    p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H && stage.style.cursor === 'none';
+  cursorC.setAttribute('opacity', show ? '0.9' : '0');
+  if (p) {
+    const sel = byId(S.selected);
+    const size = (drag && drag.mode === 'draw' && sel && sel.shape === 'brush') ? sel.size : S.defaults.brush;
+    cursorC.setAttribute('cx', p.x); cursorC.setAttribute('cy', p.y); cursorC.setAttribute('r', size / 2);
+  }
+}
+
+viewport.addEventListener('wheel', (e) => {
+  if (!S.img || !(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  const factor = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025));
+  setScale(S.scale * factor, { x: e.clientX, y: e.clientY });
+}, { passive: false });
+
+/* ----------------------------------------------------------- selection */
+function select(id) {
+  S.selected = id;
+  drawOverlay(); updateUI();
+}
+
+function deleteSelected() {
+  if (!S.selected) return;
+  S.regions = S.regions.filter(r => r.id !== S.selected);
+  S.selected = null; refreshNow(); commit();
+}
+
+function duplicateSelected() {
+  const r = byId(S.selected); if (!r) return;
+  const c = JSON.parse(JSON.stringify(r));
+  c.id = nextId++; c.seed = (Math.random() * 2 ** 31) | 0;
+  const off = Math.max(8, Math.round(Math.max(S.W, S.H) / 60));
+  moveTo(c, JSON.parse(JSON.stringify(c)), off, off);
+  S.regions.push(c); S.selected = c.id;
+  refreshNow(); commit();
+}
+
+function nudge(dx, dy) {
+  const r = byId(S.selected); if (!r) return;
+  moveTo(r, JSON.parse(JSON.stringify(r)), dx, dy);
+  schedule(r.id); clearTimeout(nudge.t); nudge.t = setTimeout(() => { cache = null; commit(); }, 350);
+}
+
+/* ------------------------------------------------------------------ UI */
+function setTool(t) {
+  S.tool = t;
+  $$('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+  if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); }
+  updatePanel();
+}
+
+function setEffect(eff) {
+  S.defaults.effect = eff;
+  const r = byId(S.selected);
+  if (r && r.effect !== eff) {
+    r.effect = eff;
+    if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff];
+    refreshNow(); commit();
+  }
+  updatePanel();
+}
+
+function currentTarget() { return byId(S.selected); }
+
+function updatePanel() {
+  const r = currentTarget();
+  const eff = r ? r.effect : S.defaults.effect;
+  $$('.eff').forEach(b => b.classList.toggle('active', b.dataset.effect === eff));
+  const tag = $('#editTag');
+  tag.textContent = r ? 'editing selection' : 'for new regions';
+  tag.classList.toggle('on', !!r);
+
+  const meta = EFFECTS[eff];
+  const amountRow = $('#amountRow'), colorRow = $('#colorRow'), brushRow = $('#brushRow');
+  amountRow.classList.toggle('hidden', !meta.min);
+  colorRow.classList.toggle('hidden', eff !== 'bar');
+  if (meta.min) {
+    const a = r ? r.amount : S.defaults.amount[eff];
+    const inp = $('#amount'); inp.min = meta.min; inp.max = meta.max; inp.value = a;
+    $('#amountLabel').textContent = meta.amountLabel;
+    $('#amountVal').textContent = Math.round(a) + ' px';
+  }
+  const color = r ? r.color : S.defaults.color;
+  $('#colorVal').textContent = color.toUpperCase();
+  $('#colorPick').value = color;
+  $$('.sw').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === color.toLowerCase()));
+  $('.sw-custom').classList.toggle('active', !$$('.sw').some(b => b.dataset.color.toLowerCase() === color.toLowerCase()));
+
+  const brushTarget = r && r.shape === 'brush' ? r : (S.tool === 'brush' ? null : undefined);
+  brushRow.classList.toggle('hidden', brushTarget === undefined);
+  const bs = brushTarget ? brushTarget.size : S.defaults.brush;
+  $('#brush').value = bs; $('#brushVal').textContent = Math.round(bs) + ' px';
+
+  $('#selActions').classList.toggle('hidden', !r);
+}
+
+function updateLayers() {
+  const ul = $('#layers');
+  const n = S.regions.length;
+  $('#regionCount').textContent = n;
+  $('#layersEmpty').style.display = n ? 'none' : '';
+  $('#clearRow').classList.toggle('hidden', !n);
+  const shapeIcon = {
+    rect: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>',
+    ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
+    brush: '<path d="M4 17c3-6 5 2 8-3s4-7 8-6"/>',
+  };
+  ul.innerHTML = S.regions.slice().reverse().map((r, i) => {
+    const detail = r.effect === 'bar' ? r.color.toUpperCase() : Math.round(r.amount) + ' px';
+    return `<li class="layer${r.id === S.selected ? ' active' : ''}" data-id="${r.id}">
+      <svg class="i" viewBox="0 0 24 24">${shapeIcon[r.shape]}</svg>
+      <span class="nm">${EFFECTS[r.effect].label} · ${detail}</span>
+      <button class="del" data-del="${r.id}" title="Delete"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </li>`;
+  }).join('');
+}
+
+function updateUI() {
+  const has = !!S.img;
+  $('#undoBtn').disabled = !S.past.length;
+  $('#redoBtn').disabled = !S.future.length;
+  ['#exportBtn', '#downloadBtn', '#copyBtn'].forEach(s => $(s).disabled = !has);
+  updatePanel(); updateLayers();
+}
+
+/* ----------------------------------------------------------- controls */
+$$('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$$('.eff').forEach(b => b.addEventListener('click', () => setEffect(b.dataset.effect)));
+
+$('#amount').addEventListener('input', (e) => {
+  const v = +e.target.value, r = currentTarget();
+  const eff = r ? r.effect : S.defaults.effect;
+  S.defaults.amount[eff] = v;
+  $('#amountVal').textContent = v + ' px';
+  if (r) { r.amount = v; schedule(r.id); updateLayers(); }
+});
+$('#amount').addEventListener('change', () => { cache = null; commit(); });
+
+function applyColor(c) {
+  S.defaults.color = c;
+  const r = currentTarget();
+  if (r) { r.color = c; refreshNow(); commit(); }
+  updatePanel(); updateLayers();
+}
+$$('.sw').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color)));
+$('#colorPick').addEventListener('input', (e) => {
+  const c = e.target.value; S.defaults.color = c;
+  const r = currentTarget(); if (r) { r.color = c; schedule(r.id); }
+  $('#colorVal').textContent = c.toUpperCase();
+  $$('.sw').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === c.toLowerCase()));
+});
+$('#colorPick').addEventListener('change', () => { cache = null; commit(); updateLayers(); });
+
+function setBrushSize(v) {
+  v = clamp(Math.round(v), 4, 400);
+  S.defaults.brush = v;
+  const r = currentTarget();
+  if (r && r.shape === 'brush') { r.size = v; brushBounds(r); schedule(r.id); }
+  $('#brush').value = v; $('#brushVal').textContent = v + ' px';
+  updateCursorCircle();
+}
+$('#brush').addEventListener('input', (e) => setBrushSize(+e.target.value));
+$('#brush').addEventListener('change', () => { cache = null; commit(); });
+
+$('#dupBtn').addEventListener('click', duplicateSelected);
+$('#delBtn').addEventListener('click', deleteSelected);
+$('#clearBtn').addEventListener('click', () => { S.regions = []; S.selected = null; refreshNow(); commit(); toast('Cleared — Ctrl+Z to undo'); });
+
+$('#layers').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) { S.selected = +del.dataset.del; deleteSelected(); return; }
+  const li = e.target.closest('.layer');
+  if (li) select(+li.dataset.id);
+});
+
+$('#format').addEventListener('change', (e) => $('#qualityRow').classList.toggle('hidden', e.target.value === 'image/png'));
+$('#quality').addEventListener('input', (e) => $('#qualityVal').textContent = e.target.value);
+$('#downloadBtn').addEventListener('click', download);
+$('#exportBtn').addEventListener('click', download);
+$('#copyBtn').addEventListener('click', copyImage);
+
+$('#openBtn').addEventListener('click', () => $('#file').click());
+$('#openBtn2').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+$('#undoBtn').addEventListener('click', undo);
+$('#redoBtn').addEventListener('click', redo);
+$('#zoomIn').addEventListener('click', () => zoomStep(1));
+$('#zoomOut').addEventListener('click', () => zoomStep(-1));
+$('#zoomFit').addEventListener('click', () => S.img && fitZoom());
+
+// drag & drop
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); e.preventDefault(); } });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  const f = [...(e.dataTransfer.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) loadFile(f); else toast('Drop an image file');
+});
+
+// paste
+window.addEventListener('paste', (e) => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item) { e.preventDefault(); loadFile(item.getAsFile()); }
+});
+
+// keyboard
+window.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' && e.target.type !== 'range') return;
+  if (tag === 'select') return;
+  const mod = e.ctrlKey || e.metaKey;
+  const k = e.key;
+
+  if (mod) {
+    const lk = k.toLowerCase();
+    if (lk === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((lk === 'z' && e.shiftKey) || lk === 'y') { e.preventDefault(); redo(); }
+    else if (lk === 's') { e.preventDefault(); download(); }
+    else if (lk === 'o') { e.preventDefault(); $('#file').click(); }
+    else if (lk === 'd') { e.preventDefault(); duplicateSelected(); }
+    else if (k === '0') { e.preventDefault(); S.img && fitZoom(); }
+    else if (k === '1') { e.preventDefault(); const rc = viewport.getBoundingClientRect(); setScale(1, { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 }); }
+    else if (k === '=' || k === '+') { e.preventDefault(); zoomStep(1); }
+    else if (k === '-' || k === '_') { e.preventDefault(); zoomStep(-1); }
+    return;
+  }
+  if (e.altKey) return;
+  if (k === ' ') {
+    if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); }
+    e.preventDefault(); return;
+  }
+  const map = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush' };
+  const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise' };
+  const lk = k.toLowerCase();
+  if (map[lk]) { setTool(map[lk]); return; }
+  if (effs[k]) { setEffect(effs[k]); return; }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
+  if (k === 'Escape') { select(null); return; }
+  if (k === '[' || k === ']') { setBrushSize(S.defaults.brush * (k === ']' ? 1.15 : 1 / 1.15)); clearTimeout(setBrushSize.t); setBrushSize.t = setTimeout(() => commit(), 350); return; }
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (arrows[k] && S.selected && tag !== 'input') {
+    e.preventDefault();
+    const step = (e.shiftKey ? 10 : 1) / Math.min(1, S.scale);
+    nudge(arrows[k][0] * step, arrows[k][1] * step);
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === ' ') { spaceDown = false; if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); } }
+});
+window.addEventListener('blur', () => { spaceDown = false; });
+
+window.addEventListener('beforeunload', (e) => { if (S.regions.length) { e.preventDefault(); e.returnValue = ''; } });
+
+updateUI();
+})();
+</script>
+</body>
+</html>
