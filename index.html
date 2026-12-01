@@ -27,6 +27,18 @@
   }
   :root[data-theme=light] { color-scheme: light; }
   :root[data-theme=dark]  { color-scheme: dark; }
+  /* Theme chosen in Settings: explicit values on our own attribute, so it holds
+     whatever the system or a host page sets. */
+  html:root[data-cx-theme=light] {
+    color-scheme: light;
+    --paper: #eeeeee; --pane: #ffffff; --ink: #000000; --mute: #555555; --rule: #000000;
+    --hair: #bfbfbf; --field: #ffffff; --well: #999999; --blue: #002dce;
+  }
+  html:root[data-cx-theme=dark] {
+    color-scheme: dark;
+    --paper: #222222; --pane: #141414; --ink: #eeeeee; --mute: #999999; --rule: #6e6e6e;
+    --hair: #3a3a3a; --field: #000000; --well: #2b2b2b; --blue: #7d95ff;
+  }
   * { box-sizing: border-box; min-width: 0; }
   html, body { height: 100%; margin: 0; }
   body {
@@ -1860,15 +1872,13 @@ $('#modelFile').addEventListener('change', async (e) => {
 });
 updateDetect();
 
-// theme: auto follows the system (or whatever the host page set); light / dark force it
-const hostTheme = document.documentElement.getAttribute('data-theme');
+// theme: auto follows the system; light / dark force it via our own attribute
 let theme = 'auto';
 try { theme = localStorage.getItem('cx1.theme') || 'auto'; } catch { /* storage unavailable */ }
 function setTheme(t, save) {
   theme = ['light', 'dark'].includes(t) ? t : 'auto';
   const root = document.documentElement;
-  if (theme !== 'auto') root.setAttribute('data-theme', theme);
-  else if (hostTheme) root.setAttribute('data-theme', hostTheme); else root.removeAttribute('data-theme');
+  if (theme === 'auto') root.removeAttribute('data-cx-theme'); else root.setAttribute('data-cx-theme', theme);
   $$('#theme button').forEach(b => b.classList.toggle('on', b.dataset.t === theme));
   if (save) { try { localStorage.setItem('cx1.theme', theme); } catch { /* applies to this visit only */ } }
 }
