@@ -116,4 +116,5 @@ It bundles two third-party components:
 
 - `models/320n.onnx` from [NudeNet](https://github.com/notAI-tech/NudeNet), AGPL-3.0 (see `models/NOTICE.md`).
 - `vendor/ort/` from [onnxruntime-web](https://github.com/microsoft/onnxruntime), MIT (see `vendor/ort/NOTICE.md`).
+- IBM Plex Mono, the interface font, embedded in `index.html`: copyright IBM Corp., SIL Open Font License 1.1 (see `vendor/fonts/IBM-Plex-Mono-OFL.txt`).
 - `vendor/tesseract/` from [tesseract.js](https://github.com/naptha/tesseract.js) and its English language data, Apache-2.0 (see `vendor/tesseract/NOTICE.md`).
