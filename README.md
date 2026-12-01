@@ -81,7 +81,7 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 | `D` | Auto-detect in the current file |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |
 | `Enter` | Close the lasso; next file (quick mode) |
-| Right-click | Delete region (quick mode or stamp) |
+| Right-click | Deselect. With nothing selected, deletes the region under the cursor in quick mode, Stamp and Sticker |
 | `[` `]` | Brush size |
 | `{` `}` | Feather |
 | `Shift` while drawing | Square / circle |

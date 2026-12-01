@@ -491,7 +491,7 @@
           <dt>D</dt><dd>auto-detect in this file</dd>
           <dt>N P</dt><dd>next / previous file</dd>
           <dt>Enter</dt><dd>close lasso; next file (quick mode)</dd>
-          <dt>Right-click</dt><dd>delete region (quick / stamp / sticker)</dd>
+          <dt>Right-click</dt><dd>deselect; delete region (quick / stamp / sticker)</dd>
           <dt>[ ]</dt><dd>brush size</dd>
           <dt>{ }</dt><dd>feather</dd>
           <dt>Shift</dt><dd>square / circle; keep ratio</dd>
@@ -1939,13 +1939,18 @@ stage.addEventListener('pointerdown', (e) => {
   schedule(r.id); updateUI();
 });
 
-stage.addEventListener('contextmenu', (e) => {
-  if (!(S.quick || S.tool === 'stamp' || S.tool === 'sticker') || !S.img) return;
+// Right-click: drop a lasso in progress, else deselect; with nothing selected, the quick, stamp
+// and sticker tools delete the region under the cursor.
+viewport.addEventListener('contextmenu', (e) => {
+  if (!S.img) return;
   e.preventDefault();
+  if (S.draft) { cancelDraft(); msg('Lasso cancelled.'); return; }
+  if (S.multi.size) { setSel([]); drawOverlay(); updateUI(); ghostRefresh(); return; }
+  if (!(S.quick || S.tool === 'stamp' || S.tool === 'sticker') || !stage.contains(e.target)) return;
   const p = toImg(e);
   for (let i = S.regions.length - 1; i >= 0; i--) {
     if (hitRegion(S.regions[i], p, 4 / S.scale)) {
-      S.regions.splice(i, 1); S.selected = null; S.ghost = null; refreshNow(); commit(); msg('Region deleted.'); ghostRefresh(); return;
+      S.regions.splice(i, 1); S.ghost = null; refreshNow(); commit(); msg('Region deleted.'); ghostRefresh(); return;
     }
   }
 });
