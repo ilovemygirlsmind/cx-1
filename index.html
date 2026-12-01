@@ -147,6 +147,15 @@
   #empty p { margin: 0; }
   body.dragging #viewport { outline: 3px solid var(--hot); outline-offset: -3px; }
 
+  /* ---------- busy indicator: moving stripes, runs on the compositor so it keeps moving while the model computes ---------- */
+  .busybar { height: 8px; overflow: hidden; border: 1px solid var(--rule); background: var(--ink); }
+  .busybar i { display: block; height: 100%; width: calc(100% + 46px); will-change: transform;
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 8px, var(--gold) 8px 16px);
+    animation: stripes .5s linear infinite; }
+  @keyframes stripes { from { transform: translateX(-22.63px); } to { transform: translateX(0); } }
+  @media (prefers-reduced-motion: reduce) { .busybar i { animation: none; } }
+  #busyTop { position: sticky; top: 0; left: 0; z-index: 5; margin-bottom: -8px; border-width: 0 0 1px; }
+
   /* ---------- status ---------- */
   #status { display: flex; border-top: 1px solid var(--rule); background: var(--pane); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
   #status span { padding: 2px 8px; border-left: 1px solid var(--hair); flex: none; }
@@ -215,6 +224,7 @@
   </aside>
 
   <section id="viewport">
+    <div class="busybar hidden" id="busyTop"><i></i></div>
     <div id="stageWrap">
       <div id="stage" class="hidden">
         <canvas id="canvas" width="1" height="1"></canvas>
@@ -348,6 +358,7 @@
           <button id="detBtn" disabled title="Replaces earlier auto regions in this file. Undoable.">Detect (D)</button>
           <button id="detAllBtn" disabled title="Runs on every file in the queue. Undoable per file.">Detect all files</button>
         </div>
+        <div class="busybar hidden" id="busyDet"><i></i></div>
         <button id="modelBtn" class="hidden" title="Pick 320n.onnx from the NudeNet project">Load model file (.onnx)</button>
         <p class="note">Runs on this device. A first pass only: it misses things and makes false hits. Review every image.</p>
       </div>
@@ -1105,6 +1116,15 @@ const det = { session: null, modelBuf: null, conf: 25, pad: 15, shape: 'rect', r
   on: new Set(DET_GROUPS.filter(g => g.on).map(g => g.id)) };
 const groupOf = (label) => DET_GROUPS.find(g => g.cls.includes(label));
 
+// Show / hide the busy stripes and report the current stage, then let the browser paint.
+async function detStage(text) {
+  const on = !!text;
+  $('#busyTop').classList.toggle('hidden', !on); $('#busyDet').classList.toggle('hidden', !on);
+  $('#detBtn').classList.toggle('on', on);
+  if (on) { $('#detTag').textContent = text; msg('Detecting: ' + text); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); }
+  else $('#detTag').textContent = det.session ? 'model ready' : 'model not loaded';
+}
+
 function loadScript(src) {
   return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('script')); document.head.appendChild(el); });
 }
@@ -1112,14 +1132,15 @@ function loadScript(src) {
 async function detSession() {
   if (det.session) return det.session;
   if (location.protocol === 'file:') throw new Error('Detect needs the app served over http(s) (GitHub Pages or a local web server); it cannot load its engine from a file:// page.');
-  $('#detTag').textContent = 'loading...';
   const base = new URL('vendor/ort/', document.baseURI).href;
   if (!window.ort) {
+    await detStage('loading engine...');
     try { await loadScript(base + 'ort.wasm.min.js'); } catch { throw new Error('Detect engine (vendor/ort) could not be loaded.'); }
   }
   ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1;
   if (!det.modelBuf) {
     // models/320n.onnx, or the same bytes as base64 text for hosts that only serve text types
+    await detStage('loading model (12 MB)...');
     const get = async (name) => { try { const r = await fetch(new URL(name, document.baseURI).href); return r.ok ? r : null; } catch { return null; } };
     let r = await get('models/320n.onnx');
     if (r) det.modelBuf = await r.arrayBuffer();
@@ -1130,16 +1151,17 @@ async function detSession() {
     }
     if (!det.modelBuf) { $('#modelBtn').classList.remove('hidden'); throw new Error('Model file models/320n.onnx not found. Use "Load model file" to pick it.'); }
   }
+  await detStage('starting model...');
   try { det.session = await ort.InferenceSession.create(det.modelBuf, { executionProviders: ['wasm'] }); }
   catch (err) { det.modelBuf = null; $('#modelBtn').classList.remove('hidden'); throw new Error('Model could not be started here: ' + (err && err.message || err)); }
   $('#modelBtn').classList.add('hidden');
-  $('#detTag').textContent = 'model ready';
   return det.session;
 }
 
 // Run the detector on a canvas of original pixels. Returns [{label, score, x, y, w, h}] in image px.
 async function detectCanvas(src) {
   const session = await detSession();
+  await detStage('analysing image...');
   const w = src.width, h = src.height, m = Math.max(w, h), N = det.res;
   const c = mk(N, N), cc = c.getContext('2d', { willReadFrequently: true });
   cc.fillStyle = '#000'; cc.fillRect(0, 0, N, N);         // pad to a square, bottom/right
@@ -1190,7 +1212,7 @@ const detSummary = (regs) => {
 
 async function detectCurrent() {
   if (!S.img || S.busy) return;
-  S.busy = true; updateUI(); msg('Detecting...');
+  S.busy = true; updateUI(); await detStage('starting...');
   try {
     const t0 = performance.now();
     const regs = detToRegions(await detectCanvas(S.img), S.W, S.H);
@@ -1198,21 +1220,20 @@ async function detectCurrent() {
     refreshNow(); commit();
     msg(regs.length ? `Detect: added ${regs.length} region${regs.length > 1 ? 's' : ''} (${detSummary(regs)}) in ${Math.round(performance.now() - t0)} ms. Review them; it can miss things.`
       : `Detect: nothing found at ${det.conf}% in the selected categories. That is not proof there is nothing; check the image.`);
-  } catch (err) { msg(err.message || 'Detect failed.'); if (!det.session) $('#detTag').textContent = 'model not loaded'; }
-  S.busy = false; updateUI();
+  } catch (err) { msg(err.message || 'Detect failed.'); }
+  detStage(''); S.busy = false; updateUI();
 }
 
 async function detectAll() {
   if (!S.docs.length || S.busy) return;
-  S.busy = true; updateUI(); stash();
+  S.busy = true; updateUI(); stash(); await detStage('starting...');
   let total = 0, hit = 0, failed = 0;
   try {
     for (let i = 0; i < S.docs.length; i++) {
       const d = S.docs[i], isCur = d === doc();
-      msg(`Detecting ${i + 1}/${S.docs.length}: ${d.name}`);
-      await new Promise(r => setTimeout(r));
       let src;
       try { src = isCur ? S.img : await decode(d); } catch { d.bad = true; failed++; continue; }
+      await detSession(); await detStage(`file ${i + 1}/${S.docs.length}: ${d.name}`);
       const regs = detToRegions(await detectCanvas(src), src.width, src.height);
       if (isCur) { S.regions = S.regions.filter(r => !r.auto).concat(regs); S.selected = null; refreshNow(); commit(); }
       else {
@@ -1222,8 +1243,8 @@ async function detectAll() {
       total += regs.length; if (regs.length) hit++;
     }
     msg(`Detect all: ${total} region${total === 1 ? '' : 's'} across ${hit} of ${S.docs.length} files` + (failed ? `, ${failed} unreadable` : '') + '. Review each file; it can miss things.');
-  } catch (err) { msg(err.message || 'Detect failed.'); if (!det.session) $('#detTag').textContent = 'model not loaded'; }
-  S.busy = false; updateUI();
+  } catch (err) { msg(err.message || 'Detect failed.'); }
+  detStage(''); S.busy = false; updateUI();
 }
 
 function updateDetect() {
