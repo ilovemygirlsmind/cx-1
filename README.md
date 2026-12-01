@@ -14,6 +14,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 - **Open** one or many images by picking files, dragging them in, or pasting (Ctrl/Cmd+V). They go into a file queue.
 - **Shapes:** rectangle, ellipse, freehand brush.
+- **Stamp** (`S`): the cursor carries a live preview of the region, effect included, at a set size. Click to place it; hold and drag to adjust. The wheel resizes it (`Shift` = width only, `Alt` = height only), `X` swaps width and height, right-click deletes a region.
 - **Effects:**
   - **Blur**: gaussian blur with adjustable radius. The area is block-averaged first, which makes it much harder to "un-blur."
   - **Pixelate**: mosaic with adjustable block size, aligned to the image grid.
@@ -38,12 +39,14 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 | Key | Action |
 | --- | --- |
-| `V` `R` `E` `B` | Select, rectangle, ellipse, brush |
+| `V` `R` `E` `B` `S` | Select, rectangle, ellipse, brush, stamp |
+| Wheel (stamp) | Stamp size; `Shift` = width, `Alt` = height |
+| `X` (stamp) | Swap stamp width / height |
 | `1` `2` `3` `4` | Blur, pixelate, bar, static |
 | `Q` | Quick mode on/off |
 | `N` / `P` (or `PageDown` / `PageUp`) | Next / previous file |
 | `Enter` | Next file (quick mode) |
-| Right-click | Delete region (quick mode) |
+| Right-click | Delete region (quick mode or stamp) |
 | `[` `]` | Brush size |
 | `{` `}` | Feather |
 | `Shift` while drawing | Square / circle |

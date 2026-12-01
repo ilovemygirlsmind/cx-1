@@ -61,7 +61,7 @@
   #quality { width: 5ch; }
 
   /* ---------- layout ---------- */
-  main { display: grid; grid-template-columns: 210px 1fr 304px; min-height: 0; }
+  main { display: grid; grid-template-columns: 210px 1fr 328px; min-height: 0; }
   aside { background: var(--pane); overflow-y: auto; min-height: 0; }
   #filesPane { border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
   #panel { border-left: 1px solid var(--rule); }
@@ -90,6 +90,8 @@
   .sw:hover:not(:disabled) { background: var(--c); }
   #colorHex { width: 9ch; margin-left: 6px; }
   #colorPick { width: 28px; height: var(--ch); padding: 0; border: 1px solid var(--rule); background: var(--field); margin-left: -1px; }
+  .stamp { display: grid; grid-template-columns: 1fr 2ch 7ch 2ch 7ch; gap: 6px; align-items: center; }
+  .stamp input { width: 100%; }
   .chk { display: flex; align-items: center; cursor: pointer; }
 
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -221,7 +223,17 @@
           <button data-tool="rect" title="Rectangle (R)">Rect</button>
           <button data-tool="ellipse" title="Ellipse (E)">Ellipse</button>
           <button data-tool="brush" title="Freehand brush (B)">Brush</button>
+          <button data-tool="stamp" title="Stamp: the cursor previews the region; click places it; wheel resizes (S)">Stamp</button>
         </div>
+        <div class="stamp hidden" id="stampRow">
+          <div class="seg" id="stampShape">
+            <button data-s="rect">Rect</button>
+            <button data-s="ellipse">Ellipse</button>
+          </div>
+          <label class="lab" for="stW">W</label><input type="number" id="stW" min="2" title="Stamp width px">
+          <label class="lab" for="stH">H</label><input type="number" id="stH" min="2" title="Stamp height px">
+        </div>
+        <p class="note hidden" id="stampNote">Wheel: size. Shift+wheel: width. Alt+wheel: height. X: swap W/H. Right-click: delete.</p>
         <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select</label>
       </div>
     </div>
@@ -301,12 +313,14 @@
       <h2>Keys</h2>
       <div class="body">
         <dl class="keys">
-          <dt>V R E B</dt><dd>select, rect, ellipse, brush</dd>
+          <dt>V R E B S</dt><dd>select, rect, ellipse, brush, stamp</dd>
+          <dt>Wheel</dt><dd>stamp size (Shift = W, Alt = H)</dd>
+          <dt>X</dt><dd>swap stamp W/H</dd>
           <dt>1 2 3 4</dt><dd>blur, pixelate, bar, static</dd>
           <dt>Q</dt><dd>quick mode on/off</dd>
           <dt>N P</dt><dd>next / previous file</dd>
           <dt>Enter</dt><dd>next file (quick mode)</dd>
-          <dt>Right-click</dt><dd>delete region (quick mode)</dd>
+          <dt>Right-click</dt><dd>delete region (quick / stamp)</dd>
           <dt>[ ]</dt><dd>brush size</dd>
           <dt>{ }</dt><dd>feather</dd>
           <dt>Shift</dt><dd>square / circle; keep ratio</dd>
@@ -364,6 +378,7 @@ const S = {
   hcur: '[]', past: [], future: [],
   tool: 'rect', quick: false, carry: false,
   defaults: { effect: 'pixelate', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0 },
+  stamp: { shape: 'rect', w: 240, h: 80, seed: 1 }, ghost: null, // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
 };
 let nextId = 1, nextDoc = 1, pasteN = 1;
@@ -675,6 +690,7 @@ function renderAll() {
   if (!S.img) return;
   ctx.clearRect(0, 0, S.W, S.H);
   composite(ctx, S.img, S.regions);
+  if (S.ghost) drawRegion(ctx, S.ghost);
 }
 
 function buildCache(index, fromCurrent) {
@@ -689,6 +705,7 @@ function renderFrom(index) {
   ctx.clearRect(0, 0, S.W, S.H);
   ctx.drawImage(cache.canvas, 0, 0);
   for (let i = index; i < S.regions.length; i++) drawRegion(ctx, S.regions[i]);
+  if (S.ghost) drawRegion(ctx, S.ghost);
 }
 
 let rafPending = null, rafId = 0;
@@ -699,7 +716,7 @@ function schedule(fromId) {
   rafId = requestAnimationFrame(() => {
     rafId = 0;
     const f = rafPending; rafPending = null;
-    const i = f === 'all' ? -1 : idxOf(f);
+    const i = f === 'all' ? -1 : f === 'ghost' ? S.regions.length : idxOf(f);
     if (i < 0) renderAll(); else renderFrom(i);
     drawOverlay(); updateSelection();
   });
@@ -729,6 +746,11 @@ function drawOverlay() {
       const q = handlePos(s, h);
       html += `<rect x="${q.x - hs / 2}" y="${q.y - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="#e8400c" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     }
+  }
+  const g = S.ghost;
+  if (g) {
+    if (g.feather > 0) html += outlineSvg(g, '#e8400c', '1 4', g.feather);
+    html += outlineSvg(g, '#e8400c', '');
   }
   regionsG.innerHTML = html;
 }
@@ -796,7 +818,7 @@ async function openDoc(i, opts = {}) {
   const prev = doc();
   stash();
   S.cur = S.docs.indexOf(d); S.img = c; S.W = c.width; S.H = c.height;
-  S.regions = d.regions; S.hcur = d.hcur; S.past = d.past; S.future = d.future; S.selected = null;
+  S.regions = d.regions; S.hcur = d.hcur; S.past = d.past; S.future = d.future; S.selected = null; S.ghost = null;
   canvas.width = S.W; canvas.height = S.H;
   overlay.setAttribute('viewBox', `0 0 ${S.W} ${S.H}`);
   stage.classList.remove('hidden'); $('#empty').classList.add('hidden');
@@ -822,7 +844,7 @@ function go(delta) {
 function closeAll() {
   openTok++;
   S.docs = []; S.cur = -1; S.img = null; S.W = S.H = 0;
-  S.regions = []; S.selected = null; S.hcur = '[]'; S.past = []; S.future = [];
+  S.regions = []; S.selected = null; S.ghost = null; S.hcur = '[]'; S.past = []; S.future = [];
   stage.classList.add('hidden'); $('#empty').classList.remove('hidden');
   $('#zoomLabel').textContent = '--';
   drawOverlay(); updateUI(); msg('Queue cleared.');
@@ -846,6 +868,7 @@ function scaleDefaults() {
   S.defaults.amount.blur = clamp(Math.round(m / 60), 4, 200);
   S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
   S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
+  S.stamp.w = Math.max(8, Math.round(m / 6)); S.stamp.h = Math.max(8, Math.round(m / 18));
 }
 
 async function applyRegionsTo(targets) {
@@ -1035,6 +1058,27 @@ function newRegion(shape, p) {
 
 const drawTool = () => S.tool === 'select' ? 'rect' : S.tool;
 
+function makeStamp(p) {
+  const eff = S.defaults.effect, st = S.stamp;
+  return { id: 0, shape: st.shape, effect: eff, amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color,
+    feather: S.defaults.feather, seed: st.seed, x: p.x - st.w / 2, y: p.y - st.h / 2, w: st.w, h: st.h };
+}
+// Recompute the stamp preview from the last pointer position and current settings.
+function ghostRefresh() {
+  const had = !!S.ghost;
+  S.ghost = null;
+  if (S.tool === 'stamp' && S.img && lastPointer && !drag && !spaceDown && viewport.contains(lastPointer.target)) {
+    const p = toImg(lastPointer);
+    if (p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H) S.ghost = makeStamp(p);
+  }
+  if (S.ghost) schedule('ghost'); else if (had) schedule();
+}
+function setStampSize(w, h) {
+  const max = Math.max(S.W, S.H, 64) * 2;
+  S.stamp.w = clamp(Math.round(w), 2, max); S.stamp.h = clamp(Math.round(h), 2, max);
+  updatePanel(); ghostRefresh();
+}
+
 // grab the selection to move it: anywhere in its box with the select tool,
 // on the shape itself with rect/ellipse, never with the brush (keep painting)
 function canGrab(s, p) {
@@ -1055,6 +1099,16 @@ stage.addEventListener('pointerdown', (e) => {
   stage.setPointerCapture(e.pointerId);
   const p = toImg(e);
 
+  if (S.tool === 'stamp') {
+    // place the stamp; keep the button down and drag to adjust its position
+    const r = makeStamp(p);
+    r.id = nextId++; S.stamp.seed = (Math.random() * 2 ** 31) | 0;
+    S.ghost = null; S.regions.push(r); S.selected = null;
+    startEdit(r, { mode: 'move', start: p });
+    refreshNow(); updateUI();
+    return;
+  }
+
   if (!S.quick) {
     const s = sel();
     if (s) {
@@ -1071,6 +1125,7 @@ stage.addEventListener('pointerdown', (e) => {
   }
 
   // draw a new region (cache = what's on screen right now)
+  S.ghost = null;
   renderAll();
   buildCache(S.regions.length, true);
   const r = newRegion(drawTool(), p);
@@ -1081,12 +1136,12 @@ stage.addEventListener('pointerdown', (e) => {
 });
 
 stage.addEventListener('contextmenu', (e) => {
-  if (!S.quick || !S.img) return;
+  if (!(S.quick || S.tool === 'stamp') || !S.img) return;
   e.preventDefault();
   const p = toImg(e);
   for (let i = S.regions.length - 1; i >= 0; i--) {
     if (hitRegion(S.regions[i], p, 4 / S.scale)) {
-      S.regions.splice(i, 1); S.selected = null; refreshNow(); commit(); msg('Region deleted.'); return;
+      S.regions.splice(i, 1); S.selected = null; S.ghost = null; refreshNow(); commit(); msg('Region deleted.'); ghostRefresh(); return;
     }
   }
 });
@@ -1099,7 +1154,7 @@ window.addEventListener('pointermove', (e) => {
   $('#stXY').textContent = inside ? `${Math.round(p.x)},${Math.round(p.y)}` : '--';
   if (!drag) updateHoverCursor(p);
   updateCursorCircle(p);
-  if (!drag) return;
+  if (!drag) { if (S.tool === 'stamp' || S.ghost) ghostRefresh(); return; }
 
   if (drag.mode === 'pan') {
     viewport.scrollLeft = drag.sl - (e.clientX - drag.sx);
@@ -1146,13 +1201,14 @@ window.addEventListener('pointerup', (e) => {
   cache = null;
   if (d.mode === 'draw' && S.quick) S.selected = null;
   commit(); drawOverlay(); updateUI();
+  ghostRefresh();
 });
 window.addEventListener('pointercancel', () => { if (drag) { drag = null; cache = null; commit(); refreshNow(); } });
 
 const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
 function updateHoverCursor(p) {
   if (spaceDown) { stage.style.cursor = 'grab'; return; }
-  if (!S.quick) {
+  if (!S.quick && S.tool !== 'stamp') {
     const s = sel();
     if (s) {
       const h = hitHandle(s, p);
@@ -1161,6 +1217,7 @@ function updateHoverCursor(p) {
     }
     if (S.tool === 'select') { stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default'; return; }
   }
+  if (S.tool === 'stamp') { stage.style.cursor = 'crosshair'; return; }
   stage.style.cursor = drawTool() === 'brush' ? 'none' : 'crosshair';
 }
 
@@ -1177,7 +1234,16 @@ function updateCursorCircle(p) {
 }
 
 viewport.addEventListener('wheel', (e) => {
-  if (!S.img || !(e.ctrlKey || e.metaKey)) return;
+  if (!S.img) return;
+  if (S.tool === 'stamp' && !(e.ctrlKey || e.metaKey)) {
+    // wheel resizes the stamp: both axes, Shift = width only, Alt = height only
+    e.preventDefault();
+    const f = Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 0.03 : 0.0015));
+    const grow = (v) => { const n = v * f; return Math.abs(n - v) < 1 ? v + Math.sign(f - 1) : n; };
+    setStampSize(e.altKey ? S.stamp.w : grow(S.stamp.w), e.shiftKey ? S.stamp.h : grow(S.stamp.h));
+    return;
+  }
+  if (!(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
   setScale(S.scale * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), { x: e.clientX, y: e.clientY });
 }, { passive: false });
@@ -1229,8 +1295,10 @@ function applyGeom() {
 /* ------------------------------------------------------------------ UI */
 function setTool(t) {
   S.tool = t;
+  if (t === 'stamp' && S.selected) { S.selected = null; drawOverlay(); }
   if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); }
-  updatePanel();
+  updateUI(); ghostRefresh();
+  if (t === 'stamp') msg('Stamp: click to place. Wheel = size, Shift+wheel = width, Alt+wheel = height, X = swap, right-click = delete.');
 }
 
 function setQuick(on) {
@@ -1249,7 +1317,7 @@ function setEffect(eff) {
     if (EFFECTS[eff].min) r.amount = S.defaults.amount[eff];
     refreshNow(); commit();
   }
-  updatePanel();
+  updatePanel(); ghostRefresh();
 }
 
 function setPair(id, v, min, max) {
@@ -1284,6 +1352,11 @@ function updatePanel() {
   const brushOn = (r && r.shape === 'brush') || (!r && S.tool === 'brush');
   $('#brushRow').classList.toggle('hidden', !brushOn);
   setPair('brush', r && r.shape === 'brush' ? r.size : S.defaults.brush);
+  const stamping = S.tool === 'stamp';
+  $('#stampRow').classList.toggle('hidden', !stamping); $('#stampNote').classList.toggle('hidden', !stamping);
+  $$('#stampShape button').forEach(b => b.classList.toggle('on', b.dataset.s === S.stamp.shape));
+  if (document.activeElement !== $('#stW')) $('#stW').value = S.stamp.w;
+  if (document.activeElement !== $('#stH')) $('#stH').value = S.stamp.h;
   updateSelection();
 }
 
@@ -1351,6 +1424,9 @@ function updateUI() {
 /* ----------------------------------------------------------- controls */
 $('#tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
 $('#effects').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setEffect(b.dataset.effect); });
+$('#stampShape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.stamp.shape = b.dataset.s; updatePanel(); ghostRefresh(); } });
+$('#stW').addEventListener('change', (e) => setStampSize(+e.target.value || S.stamp.w, S.stamp.h));
+$('#stH').addEventListener('change', (e) => setStampSize(S.stamp.w, +e.target.value || S.stamp.h));
 $('#quick').addEventListener('change', (e) => setQuick(e.target.checked));
 $('#carry').addEventListener('change', (e) => { S.carry = e.target.checked; });
 
@@ -1367,12 +1443,12 @@ const finish = () => { cache = null; commit(); updateRegions(); };
 bindPair('amount', (v) => {
   const r = sel(), eff = r ? r.effect : S.defaults.effect;
   S.defaults.amount[eff] = v;
-  if (r) { r.amount = v; schedule(r.id); }
+  if (r) { r.amount = v; schedule(r.id); } else ghostRefresh();
 }, finish);
 
 bindPair('feather', (v) => {
   S.defaults.feather = v;
-  const r = sel(); if (r) { r.feather = v; schedule(r.id); }
+  const r = sel(); if (r) { r.feather = v; schedule(r.id); } else ghostRefresh();
 }, finish);
 
 function setBrushSize(v) {
@@ -1390,6 +1466,7 @@ function applyColor(c, final) {
   const r = sel();
   if (r) { r.color = c; if (final) { refreshNow(); commit(); } else schedule(r.id); }
   updatePanel(); if (final) updateRegions();
+  if (!r) ghostRefresh();
 }
 $$('.sw').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color, true)));
 $('#colorPick').addEventListener('input', (e) => applyColor(e.target.value, false));
@@ -1492,14 +1569,15 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.altKey) return;
   if (k === ' ') {
-    if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); }
+    if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); ghostRefresh(); }
     e.preventDefault(); return;
   }
-  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush' };
+  const tools = { v: 'select', r: 'rect', e: 'ellipse', b: 'brush', s: 'stamp' };
   const effs = { '1': 'blur', '2': 'pixelate', '3': 'bar', '4': 'noise' };
   if (tools[lk]) { if (!(S.quick && lk === 'v')) setTool(tools[lk]); return; }
   if (effs[k]) { setEffect(effs[k]); return; }
   if (lk === 'q') { setQuick(!S.quick); return; }
+  if (lk === 'x' && S.tool === 'stamp') { setStampSize(S.stamp.h, S.stamp.w); return; }
   if (lk === 'n' || k === 'PageDown') { e.preventDefault(); go(1); return; }
   if (lk === 'p' || k === 'PageUp') { e.preventDefault(); go(-1); return; }
   if (k === 'Enter' && S.quick) { e.preventDefault(); go(1); return; }
@@ -1510,7 +1588,7 @@ window.addEventListener('keydown', (e) => {
   if (k === '{' || k === '}') {
     const r = sel(), cur = r ? (r.feather || 0) : S.defaults.feather;
     const v = clamp(cur + (k === '}' ? 1 : -1) * Math.max(2, Math.round(cur * .2)), 0, 200);
-    S.defaults.feather = v; if (r) { r.feather = v; schedule(r.id); }
+    S.defaults.feather = v; if (r) { r.feather = v; schedule(r.id); } else ghostRefresh();
     setPair('feather', v); later(); return;
   }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -1521,7 +1599,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
-  if (e.key === ' ') { spaceDown = false; if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); } }
+  if (e.key === ' ') { spaceDown = false; if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); } ghostRefresh(); }
 });
 window.addEventListener('blur', () => { spaceDown = false; });
 window.addEventListener('beforeunload', (e) => {
