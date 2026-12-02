@@ -1,8 +1,8 @@
 {
- "version": "1.2.5",
+ "version": "1.2.6",
  "shell": 2,
  "files": {
-  "index.html": "613722772e1769df118ed7c621d002b26126449293f37b9abd12619a05d3cb80",
+  "index.html": "0cee5eda377fa8e0ab603cf601f99c311fa5c05ff9000de08938265bb71fae50",
   "vendor/fonts/IBM-Plex-Mono-OFL.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
   "vendor/fonts/ibm-plex-mono-400.woff2": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
   "vendor/fonts/ibm-plex-mono-700.woff2": "4f84d86cfd060f4ded334358ff8a4c81d4db2ed5addd568359d693f44a87765a",
