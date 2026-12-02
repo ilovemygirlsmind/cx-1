@@ -591,7 +591,7 @@ const S = {
   tool: 'rect', quick: false, carry: false,
   defaults: { effect: 'blur', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0,
     text: '', sticker: { kind: 'shape', name: 'star' }, emoji: '\u{1F648}', stickerImg: null },
-  stamp: { shape: 'rect', w: 120, h: 120, rot: 0, seed: 1 }, stick: { size: 160 }, ghost: null, marquee: null, outlines: true, draft: null, // draft = lasso being traced // ghost = live stamp preview, never saved
+  stamp: { shape: 'ellipse', w: 120, h: 120, rot: 0, seed: 1 }, stick: { size: 160 }, ghost: null, marquee: null, outlines: true, draft: null, // draft = lasso being traced // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
 };
 let nextId = 1, nextDoc = 1, pasteN = 1;
