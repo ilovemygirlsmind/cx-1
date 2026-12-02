@@ -63,9 +63,10 @@
   }
   button, select, input { font: inherit; color: inherit; border-radius: 0; }
   .hidden { display: none !important; }
-  /* Windows draws this bold thinner than macOS and Linux do; a hairline stroke brings headers back to the intended weight. */
-  html.win h2, html.win strong, html.win .brand, html.win #ctx .cap { -webkit-text-stroke: .3px currentColor; }
-  html.win h2 span { -webkit-text-stroke: 0; }
+  /* Windows draws this bold thinner than macOS and Linux do. A hard-edged copy of the text a fraction of a pixel to each
+     side thickens the stems; the letters themselves are still drawn normally, so they stay sharp (an outline stroke blurred them). */
+  html.win h2, html.win strong, html.win .brand, html.win #ctx .cap { text-shadow: .2px 0 0 currentColor, -.2px 0 0 currentColor; }
+  html.win h2 span { text-shadow: none; }
 
   /* ---------- controls ---------- */
   button {
