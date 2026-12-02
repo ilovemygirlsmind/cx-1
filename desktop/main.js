@@ -15,8 +15,9 @@ const fsp = require('node:fs/promises');
 const crypto = require('node:crypto');
 
 const SHELL = 2;   // raise when desktop/ changes in a way the page depends on: older shells then ask for a new installer
+const REPO = 'ilovemygirlsmind/cx-1';
 // (a development run can point the check at a test server; an installed app cannot)
-const RAW = (!app.isPackaged && process.env.CX1_UPDATE_URL) || 'https://raw.githubusercontent.com/ilovemygirlsmind/cx-1/main/';
+const TEST_URL = !app.isPackaged && process.env.CX1_UPDATE_URL;
 const INSTALLER_PAGE = 'https://github.com/ilovemygirlsmind/cx-1/releases/latest';
 const CHECK_EVERY = 30 * 60 * 1000;
 
@@ -68,15 +69,29 @@ async function serve(request) {
 }
 
 /* ------------------------------------------------------------- updates */
-async function get(rel) {
-  const r = await net.fetch(RAW + rel + '?t=' + Date.now(), { cache: 'no-store' });
+// Where to download from. Files under ".../main/" are cached by GitHub for five minutes, so a check
+// right after a release would still see the old version. Asking the API for the newest commit and
+// reading the files at that exact commit is never stale, and every file comes from the same commit.
+async function source() {
+  if (TEST_URL) return TEST_URL;
+  let ref = 'main';
+  try {
+    const r = await net.fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { accept: 'application/vnd.github.sha' }, cache: 'no-store' });
+    const sha = r.ok ? (await r.text()).trim() : '';
+    if (/^[0-9a-f]{40}$/.test(sha)) ref = sha;
+  } catch { /* fall back to main */ }
+  return `https://raw.githubusercontent.com/${REPO}/${ref}/`;
+}
+
+async function get(base, rel) {
+  const r = await net.fetch(base + rel, { cache: 'no-store' });
   if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
 
 async function runCheck() {
-  let remote;
-  try { remote = JSON.parse((await get('version.json')).toString('utf8')); }
+  let remote, base;
+  try { base = await source(); remote = JSON.parse((await get(base, 'version.json')).toString('utf8')); }
   catch { return { state: 'offline', version: current().version }; }
   const have = pending || current();
   if (!remote || !remote.files || cmp(remote.version, have.version) <= 0) {
@@ -93,7 +108,7 @@ async function runCheck() {
       stored[rel] = hash;
       const blob = path.join(contentDir, hash);
       if (fs.existsSync(blob)) continue;
-      const data = await get(rel);
+      const data = await get(base, rel);
       if (crypto.createHash('sha256').update(data).digest('hex') !== hash) throw new Error(`${rel}: does not match version.json yet`);
       await fsp.writeFile(blob + '.part', data); await fsp.rename(blob + '.part', blob);
     }
