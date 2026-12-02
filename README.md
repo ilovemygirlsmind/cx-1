@@ -118,7 +118,7 @@ CX-1 also runs as a desktop app (Windows, macOS, Linux): the same single page in
 - **Download:** installers are on the [Releases](https://github.com/ilovemygirlsmind/cx-1/releases) page. On Windows take `CX-1-Setup-x.y.z.exe` (installs, adds a Start menu entry) or `CX-1-Portable-x.y.z.exe` (single file, nothing installed).
 - **Unsigned:** the builds are not code-signed, so Windows SmartScreen says "Windows protected your PC" the first time (More info, then Run anyway), and macOS needs right-click, Open.
 - **Run from source:** `npm install`, then `npm start`.
-- **Build:** `npm run dist` builds for the system you are on. Pushing a tag such as `v1.0.1` makes GitHub build all three and attach them to a release.
+- **Build:** `npm run dist` builds for the system you are on. Every change to the app on `main` makes GitHub build all three and attach them to the release for the version in `package.json`; bump that version to start a new release.
 
 The shell is `desktop/main.js` (Electron). It serves the app's own files from a private `app://` address and opens web links in your normal browser; it makes no network requests of its own.
 
