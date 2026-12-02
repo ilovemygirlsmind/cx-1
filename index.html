@@ -644,7 +644,7 @@ const FILTER_OK = (() => {
 function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- version */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 // window.cx1 exists only inside the desktop app; it downloads newer app files
 // from the GitHub repo. In a browser the page is simply whatever was served.
 const upd = { state: null, version: null };
@@ -655,16 +655,16 @@ function showUpdate(st, manual) {
   if (st.state === 'ready') {
     // nothing open: nothing to lose, so switch straight away
     if (!S.docs.length) { window.cx1.apply(); return; }
-    btn.textContent = `Update now (${st.version})`; btn.title = 'Reloads CX-1 with the new version. Export or finish your open files first: regions that are not exported are lost.';
-    note.textContent = `Version ${st.version} is downloaded. It starts the next time CX-1 opens, or now with the button (open files are closed).`;
+    btn.textContent = 'Update now'; btn.title = 'Reloads CX-1 with the new version. Export or finish your open files first: regions that are not exported are lost.';
+    note.textContent = `${st.version} is downloaded. It starts the next time CX-1 opens, or now with the button (open files are closed).`;
     msg(`Update ${st.version} is ready: Settings, Update now. It also applies the next time CX-1 opens.`);
   } else if (st.state === 'installer') {
     btn.textContent = 'Get the new installer'; btn.title = 'Opens the download page in your browser';
-    note.textContent = `Version ${st.version} needs a new installer: download CX-1-Setup.exe and run it over this one.`;
+    note.textContent = `${st.version} needs a new installer: download CX-1-Setup.exe and run it over this one.`;
     msg(`Version ${st.version} needs a new installer: Settings, Get the new installer.`);
   } else {
     btn.textContent = 'Check for updates';
-    note.textContent = st.state === 'offline' ? 'Could not reach GitHub to check. Try again when you are online.' : `Up to date (${st.version}).`;
+    note.textContent = st.state === 'offline' ? 'Could not reach GitHub to check. Try again when you are online.' : 'Up to date.';
     if (manual) msg(note.textContent);
   }
   note.classList.toggle('hidden', !(manual || st.state === 'ready' || st.state === 'installer'));
