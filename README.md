@@ -29,6 +29,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Multiple selection** (Select tool): drag on empty space to box-select, `Shift`-click (or `Ctrl`-click) to add or remove a region, `Ctrl/Cmd+A` for all. Shift-click also works on rows in the regions table. A group moves, nudges, scales (wheel), duplicates and deletes together, and effect, strength, feather and colour changes apply to every selected region.
 - **Clean view:** press `H`, use the Outlines button, or click the grey area around the image to hide every outline and handle and see the result as it will export. Clicking the image brings them back.
 - **Right-click menu:** on a region it offers effect, delete, duplicate, bring to front / send to back and reset rotation; on empty space it deselects, or with nothing selected shows canvas actions (select all, whole-image cover, outlines, zoom, undo, clear). Quick mode skips the menu and deletes the region under the cursor.
+- **Soft brush:** the Brush tool has its own feather, on by default. The cursor shows it: the solid ring is the stroke, the dashed ring is how far the soft edge reaches. Change it with the Feather field or `{` `}` while the Brush is active; set it to 0 for a hard edge.
 - **Eraser:** with the Brush tool, drag with the right button to paint the original image back over anything censored beneath the stroke.
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.

@@ -280,6 +280,7 @@
         <canvas id="canvas" width="1" height="1"></canvas>
         <svg id="overlay" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
           <g id="regionsG"></g>
+          <circle id="cursorF" r="0" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" opacity="0" style="mix-blend-mode:difference"/>
           <circle id="cursorC" r="0" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0" style="mix-blend-mode:difference"/>
         </svg>
       </div>
@@ -568,7 +569,7 @@ const canvas = $('#canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
 const overlay = $('#overlay');
 const regionsG = $('#regionsG');
-const cursorC = $('#cursorC');
+const cursorC = $('#cursorC'), cursorF = $('#cursorF');
 const stage = $('#stage');
 const viewport = $('#viewport');
 
@@ -589,7 +590,7 @@ const S = {
   regions: [], selected: null,
   hcur: '[]', past: [], future: [],
   tool: 'rect', quick: false, carry: false,
-  defaults: { effect: 'blur', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0,
+  defaults: { effect: 'blur', amount: { blur: 24, pixelate: 16, noise: 6 }, color: '#000000', brush: 40, feather: 0, brushFeather: 10,
     text: '', sticker: { kind: 'shape', name: 'star' }, emoji: '\u{1F648}', stickerImg: null },
   stamp: { shape: 'ellipse', w: 120, h: 120, rot: 0, seed: 1 }, stick: { size: 160 }, ghost: null, marquee: null, outlines: true, draft: null, // draft = lasso being traced // ghost = live stamp preview, never saved
   scale: 1, scaledDefaults: false, busy: false,
@@ -1254,6 +1255,7 @@ function scaleDefaults() {
   S.defaults.amount.blur = clamp(Math.round(m / 60), 4, EFFECTS.blur.max);
   S.defaults.amount.noise = clamp(Math.round(m / 300), 1, 60);
   S.defaults.brush = clamp(Math.round(m / 25), 4, 400);
+  S.defaults.brushFeather = clamp(Math.round(S.defaults.brush / 4), 2, 200);   // the brush is soft-edged by default
   S.stamp.w = S.stamp.h = Math.max(8, Math.round(m / 10)); // square / circle by default
   S.stick.size = Math.max(16, Math.round(m / 8));
 }
@@ -1861,11 +1863,15 @@ function toImg(e) {
 
 let drag = null, spaceDown = false, lastPointer = null, altDown = false;
 
+// the brush keeps its own feather, separate from the one used for shapes
+const featherDef = () => S.tool === 'brush' ? S.defaults.brushFeather : S.defaults.feather;
+function setFeatherDef(v) { if (S.tool === 'brush') S.defaults.brushFeather = v; else S.defaults.feather = v; }
+
 function newRegion(shape, p) {
   const eff = S.defaults.effect;
   const r = {
     id: nextId++, shape, effect: eff,
-    amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: S.defaults.feather,
+    amount: S.defaults.amount[eff] ?? 16, color: S.defaults.color, feather: shape === 'brush' ? S.defaults.brushFeather : S.defaults.feather,
     seed: (Math.random() * 2 ** 31) | 0,
     x: p.x, y: p.y, w: 0, h: 0,
   };
@@ -2289,8 +2295,12 @@ function updateCursorCircle(p) {
   cursorC.setAttribute('opacity', show ? '1' : '0');
   if (p) {
     const s = sel();
-    const size = (drag && drag.mode === 'draw' && s && s.shape === 'brush') ? s.size : S.defaults.brush;
+    const live = drag && drag.mode === 'draw' && s && s.shape === 'brush';
+    const size = live ? s.size : S.defaults.brush, fe = live ? (s.feather || 0) : S.defaults.brushFeather;
     cursorC.setAttribute('cx', p.x); cursorC.setAttribute('cy', p.y); cursorC.setAttribute('r', size / 2);
+    // dashed outer ring = how far the soft edge reaches past the stroke
+    cursorF.setAttribute('cx', p.x); cursorF.setAttribute('cy', p.y); cursorF.setAttribute('r', size / 2 + fe);
+    cursorF.setAttribute('opacity', show && fe > 0 ? '1' : '0');
   }
 }
 
@@ -2526,7 +2536,7 @@ function updatePanel() {
   if (document.activeElement !== $('#colorHex')) $('#colorHex').value = color.toUpperCase();
   $('#colorPick').value = color;
   $$('.sw').forEach(b => b.classList.toggle('on', b.dataset.color === color));
-  setPair('feather', r ? (r.feather || 0) : S.defaults.feather);
+  setPair('feather', r ? (r.feather || 0) : featherDef());
 
   const brushOn = (r && r.shape === 'brush') || (!r && S.tool === 'brush');
   $('#brushRow').classList.toggle('hidden', !brushOn);
@@ -2689,8 +2699,9 @@ bindPair('amount', (v) => {
 }, finish);
 
 bindPair('feather', (v) => {
-  S.defaults.feather = v;
+  setFeatherDef(v);
   if (!applySel(r => { r.feather = v; })) ghostRefresh();
+  updateCursorCircle();
 }, finish);
 
 function setBrushSize(v) {
@@ -2946,10 +2957,10 @@ window.addEventListener('keydown', (e) => {
   const later = () => { clearTimeout(keyCommitT); keyCommitT = setTimeout(finish, 350); };
   if (k === '[' || k === ']') { setBrushSize(S.defaults.brush * (k === ']' ? 1.15 : 1 / 1.15)); later(); return; }
   if (k === '{' || k === '}') {
-    const r = sel(), cur = r ? (r.feather || 0) : S.defaults.feather;
+    const r = sel(), cur = r ? (r.feather || 0) : featherDef();
     const v = clamp(cur + (k === '}' ? 1 : -1) * Math.max(2, Math.round(cur * .2)), 0, 200);
-    S.defaults.feather = v; if (!applySel(q => { q.feather = v; })) ghostRefresh();
-    setPair('feather', v); later(); return;
+    setFeatherDef(v); if (!applySel(q => { q.feather = v; })) ghostRefresh();
+    setPair('feather', v); updateCursorCircle(); later(); return;
   }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (arrows[k] && S.selected && tag !== 'input') {
