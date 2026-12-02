@@ -110,6 +110,10 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 
 For anything truly sensitive (passwords, ID numbers, faces you need to protect), use a **Bar** or **Static**. They destroy the pixels completely. Light blur or small pixel blocks on text can sometimes be reversed or guessed, so use strong settings when you rely on them.
 
+## Demo image
+
+**Settings, Open demo image** loads a built-in test photo to try the tools and Detect on: an adult anatomy reference (front view, nude) by Mikael Häggström, from Wikimedia Commons, released under CC0. It is embedded in `index.html`, so it works offline and in every version of the app.
+
 ## Desktop app
 
 CX-1 also runs as a desktop app (Windows, macOS, Linux): the same single page in its own window, with Detect and the Text tool built in.
