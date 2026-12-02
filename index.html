@@ -191,6 +191,13 @@
   #busyTop { position: sticky; top: 0; left: 0; z-index: 5; margin-bottom: -8px; border-width: 0 0 1px; }
 
   /* ---------- right-click menu ---------- */
+  #updToast { position: fixed; z-index: 60; right: 12px; bottom: 34px; width: 300px; background: var(--pane); border: 1px solid var(--rule); box-shadow: 3px 3px 0 var(--rule); }
+  #updToast p { margin: 0; padding: 8px 10px; }
+  #updToast .row { display: flex; padding: 0 10px 10px; gap: 0; }
+  #updToast .row button { flex: 1; }
+  #updToast .row button + button { margin-left: -1px; }
+  #updGo { background: var(--green); color: #fff; }
+  #updGo:hover { background: var(--hover-bg); color: var(--hover-fg); }
   #ctx { position: fixed; z-index: 50; min-width: 230px; background: var(--pane); border: 1px solid var(--rule); box-shadow: 3px 3px 0 var(--rule); padding: 0; }
   #ctx button { display: flex; width: 100%; justify-content: space-between; gap: 24px; border: 0; border-bottom: 1px solid var(--hair); height: 24px; padding: 0 8px; }
   #ctx button:last-child { border-bottom: 0; }
@@ -543,6 +550,10 @@
   </aside>
 </main>
 
+<div id="updToast" class="hidden" role="alertdialog" aria-labelledby="updToastText">
+  <p id="updToastText"></p>
+  <div class="row"><button id="updGo">Update now</button><button id="updLater">Later</button></div>
+</div>
 <footer id="status">
   <span id="stMsg">Ready.</span>
   <span class="x"><b>XY</b> <i id="stXY" style="font-style:normal">--</i></span>
@@ -644,17 +655,36 @@ const FILTER_OK = (() => {
 function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- version */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 // window.cx1 exists only inside the desktop app; it downloads newer app files
 // from the GitHub repo. In a browser the page is simply whatever was served.
 const upd = { state: null, version: null };
+// The prompt that offers an update. After "Check for updates" it takes Space / Enter (go) and Esc (later);
+// when it pops up by itself it only takes clicks and Esc, since Space is the pan key.
+function promptUpdate(st, manual) {
+  const t = $('#updToast');
+  upd.keys = !!manual;
+  $('#updToastText').textContent = st.state === 'installer'
+    ? `CX-1 ${st.version} is available. It needs the new installer.`
+    : `CX-1 ${st.version} is available.${S.docs.length ? ' Updating closes the open files.' : ''}`;
+  $('#updGo').textContent = (st.state === 'installer' ? 'Get installer' : 'Update now') + (manual ? ' (Space)' : '');
+  $('#updLater').textContent = 'Later' + (manual ? ' (Esc)' : '');
+  t.classList.remove('hidden');
+}
+function closeUpdatePrompt() { $('#updToast').classList.add('hidden'); upd.keys = false; }
+function goUpdate() {
+  closeUpdatePrompt();
+  if (upd.state === 'installer') window.cx1.installer(); else window.cx1.apply();
+}
+
 function showUpdate(st, manual) {
   const btn = $('#updBtn'), note = $('#updNote');
   upd.state = st.state; upd.version = st.version;
   btn.disabled = false;
+  if (st.state === 'ready' || st.state === 'installer') promptUpdate(st, manual);
   if (st.state === 'ready') {
-    // nothing open: nothing to lose, so switch straight away
-    if (!S.docs.length) { window.cx1.apply(); return; }
+    // found by itself with nothing open: nothing to lose, so switch straight away
+    if (!manual && !S.docs.length) { closeUpdatePrompt(); window.cx1.apply(); return; }
     btn.textContent = 'Update now'; btn.title = 'Reloads CX-1 with the new version. Export or finish your open files first: regions that are not exported are lost.';
     note.textContent = `${st.version} is downloaded. It starts the next time CX-1 opens, or now with the button (open files are closed).`;
     msg(`Update ${st.version} is ready: Settings, Update now. It also applies the next time CX-1 opens.`);
@@ -676,10 +706,11 @@ function initUpdates() {
   btn.classList.remove('hidden');
   window.cx1.onUpdate((st) => showUpdate(st, false));
   window.cx1.info().then((i) => { if (i && i.pending) showUpdate({ state: 'ready', version: i.pending }, false); }).catch(() => {});
+  $('#updGo').addEventListener('click', goUpdate);
+  $('#updLater').addEventListener('click', closeUpdatePrompt);
   btn.addEventListener('click', async () => {
-    if (upd.state === 'ready') { window.cx1.apply(); return; }
-    if (upd.state === 'installer') { window.cx1.installer(); return; }
-    btn.disabled = true; btn.textContent = 'Checking...';
+    if (upd.state === 'ready' || upd.state === 'installer') { promptUpdate(upd, true); return; }
+    btn.disabled = true; btn.textContent = 'Checking...'; btn.blur();
     try { showUpdate(await window.cx1.check(), true); } catch { showUpdate({ state: 'offline', version: APP_VERSION }, true); }
   });
 }
@@ -2953,6 +2984,12 @@ window.addEventListener('keydown', (e) => {
   const typing = (tag === 'input' && !['range', 'checkbox'].includes(e.target.type)) || tag === 'select';
   if (typing) { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); return; }
   const ctrl = e.ctrlKey || e.metaKey, k = e.key, lk = k.toLowerCase();
+
+  // update prompt open: Esc closes it; Space / Enter accept it when it came from Check for updates
+  if (!$('#updToast').classList.contains('hidden') && !ctrl) {
+    if (k === 'Escape') { e.preventDefault(); closeUpdatePrompt(); return; }
+    if (upd.keys && (k === ' ' || k === 'Enter')) { e.preventDefault(); goUpdate(); return; }
+  }
 
   if (ctrl) {
     if (lk === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }

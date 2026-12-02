@@ -120,7 +120,7 @@ CX-1 also runs as a desktop app (Windows, macOS, Linux): the same single page in
 
 - **Download:** installers are on the [Releases](https://github.com/ilovemygirlsmind/cx-1/releases/latest) page. On Windows take `CX-1-Setup.exe` (installs, adds a Start menu entry) or `CX-1-Portable.exe` (single file, nothing installed).
 - **Unsigned:** the builds are not code-signed, so Windows SmartScreen says "Windows protected your PC" the first time (More info, then Run anyway), and macOS needs right-click, Open.
-- **Updates itself:** the app checks this repository when it starts, every half hour, and when you come back to it. A newer version downloads in the background (only the files that changed, each checked against a SHA-256). With nothing open it switches straight away; with files open it waits and offers **Update now** in Settings. **Settings, Check for updates** looks immediately. The current version is shown there too.
+- **Updates itself:** the app checks this repository when it starts, every half hour, and when you come back to it. A newer version downloads in the background (only the files that changed, each checked against a SHA-256). When it finds one by itself with nothing open, it switches straight away; with files open it shows a small prompt (**Update now** / **Later**). **Settings, Check for updates** looks immediately and asks first: press `Space` or `Enter` to update, `Esc` for later. The current version is shown there too.
 - **What the check sends:** one request to GitHub for `version.json`. Your images never leave the machine.
 - **Run from source:** `npm install`, then `npm start`.
 
