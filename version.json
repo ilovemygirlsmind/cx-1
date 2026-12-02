@@ -1,0 +1,22 @@
+{
+ "version": "1.1.0",
+ "shell": 2,
+ "files": {
+  "index.html": "99189126cf95b3ed04eb4275efe1ec993ffecda408a78adbf4b1c24db2f27bdf",
+  "vendor/fonts/IBM-Plex-Mono-OFL.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+  "vendor/fonts/ibm-plex-mono-400.woff2": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
+  "vendor/fonts/ibm-plex-mono-700.woff2": "4f84d86cfd060f4ded334358ff8a4c81d4db2ed5addd568359d693f44a87765a",
+  "vendor/ort/NOTICE.md": "4d54208bf6e34a26e47740b3accd06ed1828a36e219d28957d8ebcbced756b9d",
+  "vendor/ort/ort-wasm-simd-threaded.mjs": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+  "vendor/ort/ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+  "vendor/ort/ort.wasm.min.js": "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443",
+  "vendor/tesseract/NOTICE.md": "d85516e9cfd2546e0b751c4734eaea9e7246ee1c8e7b20e3ca82bb4656fc5290",
+  "vendor/tesseract/eng.traineddata.gz": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91",
+  "vendor/tesseract/tesseract-core-lstm.wasm.js": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680",
+  "vendor/tesseract/tesseract-core-simd-lstm.wasm.js": "c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38",
+  "vendor/tesseract/tesseract.min.js": "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e",
+  "vendor/tesseract/worker.min.js": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
+  "models/320n.onnx": "c15d8273adad2d0a92f014cc69ab2d6c311a06777a55545f2c4eb46f51911f0f",
+  "models/NOTICE.md": "cd8942108365da90fa5781456d06e16031de32d3fcdb17277fcd1360d661365f"
+ }
+}

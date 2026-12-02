@@ -1,6 +1,6 @@
 {
   "name": "cx-1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "CX-1: manual and assisted image censoring. Everything runs on your machine.",
   "author": "ilovemygirlsmind",
   "license": "AGPL-3.0-only",
@@ -18,13 +18,46 @@
   "build": {
     "appId": "com.ilovemygirlsmind.cx1",
     "productName": "CX-1",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["index.html", "desktop/**", "vendor/**", "models/**", "LICENSE"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "version.json",
+      "desktop/**",
+      "vendor/**",
+      "models/**",
+      "LICENSE"
+    ],
     "asar": true,
-    "win": { "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "CX-1-Setup-${version}.${ext}" },
-    "portable": { "artifactName": "CX-1-Portable-${version}.${ext}" },
-    "mac": { "target": ["dmg"], "category": "public.app-category.graphics-design", "artifactName": "CX-1-${version}-${arch}.${ext}" },
-    "linux": { "target": ["AppImage"], "category": "Graphics", "artifactName": "CX-1-${version}.${ext}" }
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "CX-1-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "CX-1-Portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.graphics-design",
+      "artifactName": "CX-1-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Graphics",
+      "artifactName": "CX-1.${ext}"
+    }
   }
 }

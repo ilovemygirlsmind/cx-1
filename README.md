@@ -113,14 +113,21 @@ For anything truly sensitive (passwords, ID numbers, faces you need to protect),
 
 ## Desktop app
 
-CX-1 also runs as a desktop app (Windows, macOS, Linux): the same single page in its own window, fully offline, with Detect and the Text tool built in.
+CX-1 also runs as a desktop app (Windows, macOS, Linux): the same single page in its own window, with Detect and the Text tool built in.
 
-- **Download:** installers are on the [Releases](https://github.com/ilovemygirlsmind/cx-1/releases) page. On Windows take `CX-1-Setup-x.y.z.exe` (installs, adds a Start menu entry) or `CX-1-Portable-x.y.z.exe` (single file, nothing installed).
+- **Download:** installers are on the [Releases](https://github.com/ilovemygirlsmind/cx-1/releases/latest) page. On Windows take `CX-1-Setup.exe` (installs, adds a Start menu entry) or `CX-1-Portable.exe` (single file, nothing installed).
 - **Unsigned:** the builds are not code-signed, so Windows SmartScreen says "Windows protected your PC" the first time (More info, then Run anyway), and macOS needs right-click, Open.
+- **Updates itself:** the app checks this repository when it starts, every half hour, and when you come back to it. A newer version downloads in the background (only the files that changed, each checked against a SHA-256). With nothing open it switches straight away; with files open it waits and offers **Update now** in Settings. **Settings, Check for updates** looks immediately. The current version is shown there too.
+- **What the check sends:** one request to GitHub for `version.json`. Your images never leave the machine.
 - **Run from source:** `npm install`, then `npm start`.
-- **Build:** `npm run dist` builds for the system you are on. Every change to the app on `main` makes GitHub build all three and attach them to the release for the version in `package.json`; bump that version to start a new release.
 
-The shell is `desktop/main.js` (Electron). It serves the app's own files from a private `app://` address and opens web links in your normal browser; it makes no network requests of its own.
+### Releasing a change
+
+1. Raise `APP_VERSION` in `index.html`.
+2. Run `python3 tools/make_version.py` (rewrites `version.json`).
+3. Commit and push to `main`. Installed apps pick it up from there; GitHub also rebuilds the installers so fresh installs start current.
+
+A change to `desktop/` that the page depends on needs a new installer: raise `SHELL` in `desktop/main.js` and `version` in `package.json` as well. Older installs then show **Get the new installer** instead of updating in place.
 
 ## Licence
 
