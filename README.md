@@ -33,6 +33,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.
 - **Export** as PNG, JPEG, or WebP, or copy to the clipboard. The Export section sets a file-name pattern (`{name}`, `{n}`, `{date}`) and an optional maximum size for the longest side. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
+- **Boldness** (Settings): thickens bold headers, for displays that draw them thin. It starts at 15 on Windows and 0 elsewhere; higher is heavier but softer.
 - **Light and dark themes**, each with its own palette: Settings → Theme (Auto follows your system). Remembered in your browser.
 - **Status bar** shows cursor position, image size, selection geometry, and history depth; every action reports what it did.
 
@@ -42,9 +43,9 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 
 - Categories: genitalia, anus, breasts, buttocks (on by default); chest, clothed areas, faces, feet (off by default).
 - **Settings → Explicit category names** swaps those labels for pussy / dick, asshole, boobs and ass. The choice is remembered in your browser.
-- **Conf %** sets the minimum confidence, **Pad %** grows each box, and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
+- **Certainty** sets how sure the detector must be (in percent) before it marks an area, **Padding** adds a margin around each one (percent of its size), and you can choose rectangle or ellipse regions and a 320 or 640 analysis size.
 - Detected regions are ordinary regions (marked `a` in the table): move, resize, restyle or delete them. Running Detect again replaces the earlier detected regions and leaves hand-drawn ones alone.
-- **Detect all files** runs it across the queue.
+- **Detect in all files** (in the Batch section) runs it across the queue.
 - The Detect effect can also be **Sticker**, which puts the sticker chosen in the Effect section over each detection.
 - **Blur all except faces** covers the whole image with the Detect effect and adds a Keep oval over each detected face. The ovals are ordinary regions you can move, resize or delete, and they sit beneath hand-drawn regions so they never uncover those.
 - It is a first pass, not a guarantee. It misses things and makes false hits, so review every image.
