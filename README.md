@@ -34,7 +34,6 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → deplo
 - **Undo / redo**, kept separately for each file.
 - **Zoom & pan:** Fit, 1:1, +/-, Ctrl+wheel to zoom at the cursor, hold Space and drag to pan.
 - **Export** as PNG, JPEG, or WebP, or copy to the clipboard. The Export section sets a file-name pattern (`{name}`, `{n}`, `{date}`) and an optional maximum size for the longest side. Exports are re-encoded from the canvas, so EXIF and GPS metadata are removed.
-- **Boldness** (Settings): thickens bold headers, for displays that draw them thin. It starts at 15 on Windows and 0 elsewhere; higher is heavier but softer.
 - **Light and dark themes**, each with its own palette: Settings → Theme (Auto follows your system). Remembered in your browser.
 - **Status bar** shows cursor position, image size, selection geometry, and history depth; every action reports what it did.
 

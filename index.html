@@ -63,8 +63,8 @@
   }
   button, select, input { font: inherit; color: inherit; border-radius: 0; }
   .hidden { display: none !important; }
-  /* Bold boost: Windows draws this bold thinner than macOS and Linux do, so headers can take a hairline outline
-     in the text colour. More outline is heavier but softer; the amount is a setting (--boost, in px). */
+  /* Windows draws this bold thinner than macOS and Linux do, so headers take a hairline outline
+     in the text colour there (--boost, set by the script on Windows only). */
   h2, strong, .brand, #ctx .cap { -webkit-text-stroke: var(--boost, 0px) currentColor; }
   h2 span { -webkit-text-stroke: 0; }
 
@@ -501,11 +501,6 @@
           </div>
         </div>
         <label class="chk" title="Detect categories read: Pussy / dick, Asshole, Boobs, Ass"><input type="checkbox" id="explicitNames">Explicit category names</label>
-        <div class="field" title="Thickens bold headers. Higher is heavier but softer; 0 is the plain bold, at its sharpest.">
-          <label for="boostN">Boldness</label>
-          <input type="range" id="boost" min="0" max="50" value="0" tabindex="-1">
-          <input type="number" id="boostN" min="0" max="50" value="0">
-        </div>
         <div class="swrow">
           <span class="lab">Version</span>
           <span class="ro" id="verText">--</span>
@@ -651,7 +646,7 @@ const FILTER_OK = (() => {
 function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- version */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 // window.cx1 exists only inside the desktop app; it downloads newer app files
 // from the GitHub repo. In a browser the page is simply whatever was served.
 const upd = { state: null, version: null };
@@ -2693,16 +2688,10 @@ $('#modelFile').addEventListener('change', async (e) => {
 });
 updateDetect();
 
-// bold boost, in hundredths of a pixel: starts at 15 on Windows, 0 elsewhere, then whatever was last chosen
+// Windows draws this bold thinner than macOS and Linux do, so headers get a hairline outline there
 const onWindows = /Win/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
-let boost = onWindows ? 15 : 0;
-try { const v = localStorage.getItem('cx1.boost'); if (v !== null && Number.isFinite(+v)) boost = clamp(+v, 0, 50); } catch { /* storage unavailable */ }
-function setBoost(v, save) {
-  boost = clamp(Math.round(v), 0, 50);
-  document.documentElement.style.setProperty('--boost', (boost / 100) + 'px');
-  if (save) { try { localStorage.setItem('cx1.boost', String(boost)); } catch { /* this visit only */ } }
-}
-setBoost(boost, false);
+if (onWindows) document.documentElement.style.setProperty('--boost', '0.15px');
+try { localStorage.removeItem('cx1.boost'); } catch { /* storage unavailable */ }
 
 // report whether the embedded font's two weights actually loaded here
 (async () => {
@@ -2828,8 +2817,6 @@ $('#expName').addEventListener('input', (e) => { exp.name = e.target.value; try 
 $('#expMax').addEventListener('input', (e) => { exp.max = Math.max(0, Math.round(+e.target.value || 0)); try { localStorage.setItem('cx1.expMax', String(exp.max)); } catch { /* this visit only */ } updateExport(); });
 $('#expMax').addEventListener('change', updateExport);
 bindPair('detConf', (v) => { det.conf = v; }, () => {});
-bindPair('boost', (v) => setBoost(v, true), () => {});
-setPair('boost', boost);
 bindPair('detPad', (v) => { det.pad = v; }, () => {});
 
 function applyColor(c, final) {
@@ -2918,7 +2905,7 @@ document.addEventListener('wheel', (e) => {
   e.preventDefault();
   const dir = (e.deltaY || e.deltaX) < 0 ? 1 : -1;
   const cur = Number.isFinite(+el.value) && el.value !== '' ? +el.value : 0;
-  const linear = ['gx', 'gy', 'quality', 'rot', 'rotN', 'boost', 'boostN'].includes(el.id);
+  const linear = ['gx', 'gy', 'quality', 'rot', 'rotN'].includes(el.id);
   const step = (linear ? 1 : Math.max(1, Math.round(Math.abs(cur) * .08))) * (e.shiftKey ? 5 : 1);
   const min = el.min !== '' ? +el.min : -Infinity, max = el.max !== '' ? +el.max : Infinity;
   const v = clamp(cur + dir * step, min, max);
