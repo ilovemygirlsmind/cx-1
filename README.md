@@ -105,6 +105,7 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 | `Ctrl/Cmd` `Z` / `Shift Z` | Undo / redo |
 | `Ctrl/Cmd` `S` / `Shift S` | Save current / save all |
 | `Ctrl/Cmd` `O` | Open |
+| `Ctrl/Cmd` `U` | Check for updates (desktop app) |
 
 ## A note on safety
 

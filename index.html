@@ -540,6 +540,7 @@
           <dt>H</dt><dd>hide / show outlines (or click outside the image)</dd>
           <dt>Del / Esc</dt><dd>delete / deselect</dd>
           <dt>Ctrl+S</dt><dd>save (Shift = all, .zip)</dd>
+          <dt class="desk hidden">Ctrl+U</dt><dd class="desk hidden">check for updates</dd>
         </dl>
       </div>
     </div>
@@ -651,7 +652,7 @@ const FILTER_OK = (() => {
 function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- version */
-const APP_VERSION = '1.2.4';
+const APP_VERSION = '1.2.5';
 // window.cx1 exists only inside the desktop app; it downloads newer app files
 // from the GitHub repo. In a browser the page is simply whatever was served.
 const upd = { state: null, version: null };
@@ -710,6 +711,8 @@ function initUpdates() {
   if (!window.cx1) return;
   const btn = $('#updBtn');
   btn.classList.remove('hidden');
+  $$('.desk').forEach(el => el.classList.remove('hidden'));
+  btn.title += ' Shortcut: Ctrl+U.';
   window.cx1.onUpdate((st) => showUpdate(st, false));
   window.cx1.info().then((i) => { if (i && i.pending) showUpdate({ state: 'ready', version: i.pending }, false); }).catch(() => {});
   $('#updGo').addEventListener('click', goUpdate);
@@ -3002,6 +3005,7 @@ window.addEventListener('keydown', (e) => {
     else if ((lk === 'z' && e.shiftKey) || lk === 'y') { e.preventDefault(); redo(); }
     else if (lk === 's') { e.preventDefault(); e.shiftKey ? saveAll() : saveCurrent(); }
     else if (lk === 'o') { e.preventDefault(); pick(); }
+    else if (lk === 'u' && window.cx1) { e.preventDefault(); if (!$('#updBtn').disabled) $('#updBtn').click(); }
     else if (lk === 'd') { e.preventDefault(); duplicateSelected(); }
     else if (lk === 'a') { e.preventDefault(); if (S.quick) setQuick(false); setSel(S.regions.filter(r => !r.whole).map(r => r.id)); S.outlines = true; $('#outBtn').classList.add('on'); drawOverlay(); updateUI(); msg(`Selected ${S.multi.size} regions.`); }
     else if (k === '0') { e.preventDefault(); fitZoom(); }
