@@ -63,6 +63,9 @@
   }
   button, select, input { font: inherit; color: inherit; border-radius: 0; }
   .hidden { display: none !important; }
+  /* Windows draws this bold thinner than macOS and Linux do; a hairline stroke brings headers back to the intended weight. */
+  html.win h2, html.win strong, html.win .brand, html.win #ctx .cap { -webkit-text-stroke: .3px currentColor; }
+  html.win h2 span { -webkit-text-stroke: 0; }
 
   /* ---------- controls ---------- */
   button {
@@ -2607,6 +2610,8 @@ $('#modelFile').addEventListener('change', async (e) => {
   msg(`Model file ${f.name} loaded (${(f.size / 1048576).toFixed(1)} MB). Press Detect.`);
 });
 updateDetect();
+
+if (/Win/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '')) document.documentElement.classList.add('win');
 
 // report whether the embedded font's two weights actually loaded here
 (async () => {
