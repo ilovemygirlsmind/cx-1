@@ -95,6 +95,7 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 | `Ctrl/Cmd` `0` / `1` | Fit / 100% |
 | Arrows (`Shift` = x10) | Nudge selection |
 | `Ctrl/Cmd` `D` | Duplicate selection |
+| `Alt` + drag a region | Duplicate it (or the whole selection) and drag the copy |
 | `Del` / `Backspace` | Delete selection |
 | Drag on empty space (Select) | Box-select regions (`Shift` adds) |
 | `Shift`/`Ctrl` + click | Add or remove a region from the selection |

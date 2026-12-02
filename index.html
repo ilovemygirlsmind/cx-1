@@ -522,7 +522,7 @@
           <dt>[ ]</dt><dd>brush size</dd>
           <dt>{ }</dt><dd>feather</dd>
           <dt>Shift</dt><dd>square / circle; keep ratio</dd>
-          <dt>Alt</dt><dd>draw from centre</dd>
+          <dt>Alt</dt><dd>draw from centre; Alt+drag a region: duplicate it</dd>
           <dt>Space+drag</dt><dd>pan</dd>
           <dt>Ctrl+wheel</dt><dd>zoom at cursor</dd>
           <dt>Arrows</dt><dd>nudge (Shift = 10)</dd>
@@ -1854,7 +1854,7 @@ function toImg(e) {
   return { x: (e.clientX - rc.left) / rc.width * S.W, y: (e.clientY - rc.top) / rc.height * S.H };
 }
 
-let drag = null, spaceDown = false, lastPointer = null;
+let drag = null, spaceDown = false, lastPointer = null, altDown = false;
 
 function newRegion(shape, p) {
   const eff = S.defaults.effect;
@@ -1936,7 +1936,16 @@ function canGrab(s, p) {
 }
 const startEdit = (r, d) => { drag = { ...d, id: r.id, orig: clone(r) }; };
 // move the whole selection; `collapse` = id to select alone if the press turns out to be a click
-function startMove(r, p, collapse) {
+function startMove(r, p, collapse, copy) {
+  if (copy && !r.whole) {
+    // Alt+drag: leave the originals where they are and drag fresh copies
+    const src = selRegs().filter(q => !q.whole), made = src.map(q => { const c = clone(q); c.id = nextId++; c.seed = (Math.random() * 2 ** 31) | 0; delete c.auto; return c; });
+    const mine = made[src.indexOf(r)] || made[0], before = { ids: [...S.multi], primary: S.selected };
+    S.regions.push(...made); setSel(made.map(c => c.id), mine.id);
+    refreshNow(); updateUI();
+    startEdit(mine, { mode: 'move', start: p, collapse: null, group: S.multi.size > 1 ? selRegs().map(clone) : null, copies: made.map(c => c.id), before });
+    return;
+  }
   startEdit(r, { mode: 'move', start: p, collapse, group: S.multi.size > 1 ? selRegs().map(clone) : null });
 }
 
@@ -1999,12 +2008,12 @@ stage.addEventListener('pointerdown', (e) => {
         return;
       }
       const held = (hit && S.multi.has(hit.id)) ? hit : selRegs().find(r => inBox(r, p));
-      if (held) { startMove(held, p, S.multi.size > 1 ? (hit || held).id : null); return; }
-      if (hit) { select(hit.id); startMove(hit, p, null); return; }
+      if (held) { startMove(held, p, S.multi.size > 1 ? (hit || held).id : null, e.altKey); return; }
+      if (hit) { select(hit.id); startMove(hit, p, null, e.altKey); return; }
       setSel([]); drag = { mode: 'marquee', start: p, base: [] };
       drawOverlay(); updateUI(); return;
     }
-    if (one && canGrab(one, p)) { startMove(one, p, null); return; }
+    if (one && canGrab(one, p)) { startMove(one, p, null, e.altKey); return; }
   }
 
   if (S.tool === 'sticker') {
@@ -2219,6 +2228,11 @@ window.addEventListener('pointerup', (e) => {
     if (pick && pick.hi > pick.lo) { ocr.caret = null; redactSpan(pick.lo, pick.hi); } else drawOverlay();
     return;
   }
+  if (d.mode === 'move' && d.copies && !d.moved) {
+    // Alt+click without dragging: no stray copy left stacked on the original
+    S.regions = S.regions.filter(q => !d.copies.includes(q.id)); setSel(d.before.ids, d.before.primary);
+    cache = null; refreshNow(); updateUI(); return;
+  }
   if (d.mode === 'move' && d.collapse && !d.moved) setSel([d.collapse]);
   const r = byId(d.id);
   if (d.mode === 'draw' && r && r.shape !== 'brush' && (r.w * S.scale < 4 || r.h * S.scale < 4)) {
@@ -2253,9 +2267,9 @@ function updateHoverCursor(p) {
     if (s) {
       const h = hitHandle(s, p);
       if (h) { stage.style.cursor = CURSORS[h]; return; }
-      if (canGrab(s, p)) { stage.style.cursor = 'move'; return; }
+      if (canGrab(s, p)) { stage.style.cursor = altDown ? 'copy' : 'move'; return; }
     }
-    if (S.tool === 'select' && selRegs().some(r => inBox(r, p))) { stage.style.cursor = 'move'; return; }
+    if (S.tool === 'select' && selRegs().some(r => inBox(r, p))) { stage.style.cursor = altDown ? 'copy' : 'move'; return; }
     if (S.tool === 'select') { stage.style.cursor = S.regions.some(r => hitRegion(r, p, 4 / S.scale)) ? 'pointer' : 'default'; return; }
   }
   if (S.tool === 'stamp') { stage.style.cursor = 'crosshair'; return; }
@@ -2885,6 +2899,11 @@ window.addEventListener('keydown', (e) => {
     else if (k === '-' || k === '_') { e.preventDefault(); zoomStep(-1); }
     return;
   }
+  if (k === 'Alt') {             // Alt+drag duplicates; also keep the browser's menu from taking focus
+    e.preventDefault();
+    if (!altDown) { altDown = true; if (lastPointer && S.img && !drag) updateHoverCursor(toImg(lastPointer)); }
+    return;
+  }
   if (e.altKey) return;
   if (k === ' ') {
     if (!spaceDown) { spaceDown = true; if (!drag) stage.style.cursor = 'grab'; updateCursorCircle(); ghostRefresh(); }
@@ -2922,9 +2941,10 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
+  if (e.key === 'Alt') { e.preventDefault(); altDown = false; if (lastPointer && S.img && !drag) updateHoverCursor(toImg(lastPointer)); }
   if (e.key === ' ') { spaceDown = false; if (lastPointer && S.img) { const p = toImg(lastPointer); updateHoverCursor(p); updateCursorCircle(p); } ghostRefresh(); }
 });
-window.addEventListener('blur', () => { spaceDown = false; });
+window.addEventListener('blur', () => { spaceDown = false; altDown = false; });
 window.addEventListener('beforeunload', (e) => {
   stash();
   if (S.docs.some(d => d.dirty && !d.saved)) { e.preventDefault(); e.returnValue = ''; }
