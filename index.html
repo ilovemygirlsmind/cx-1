@@ -143,6 +143,9 @@
   .stamp input { width: 100%; }
   .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #emojiGrid { display: grid; grid-template-columns: repeat(10, 1fr); padding: 0 1px 1px 0; }
+  #emojiGrid button { margin: 0 -1px -1px 0; padding: 0; height: 26px; font: 15px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+  #emojiGrid button.on { outline: 2px solid var(--blue); outline-offset: -2px; background: var(--pane); color: var(--ink); z-index: 2; }
   .chk { display: flex; align-items: center; cursor: pointer; }
 
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -325,6 +328,8 @@
           <label class="lab" for="emojiIn">Emoji</label>
           <input type="text" id="emojiIn" maxlength="12" title="Type or paste one emoji">
         </div>
+        <div class="hidden" id="emojiGrid"></div>
+        <p class="note hidden" id="emojiNote"></p>
         <button class="hidden" id="stickerImgBtn" title="Pick an image (PNG with transparency works best) to use as the sticker">Choose sticker image</button>
         <button id="wholeBtn" disabled title="On: the entire image gets the current effect, underneath everything else, and the Keep effect becomes available for cutting holes in it. Click its row in the Regions table to change its effect or strength.">Cover whole image (W)</button>
         <label class="chk" title="Q"><input type="checkbox" id="quick">Quick mode: draw only, never select (Q)</label>
@@ -2505,7 +2510,9 @@ function updatePanel() {
   $('#colorRow').classList.toggle('hidden', !((eff === 'bar' && !stCtx) || (isSt && st.kind === 'shape')));
   $('#textRow').classList.toggle('hidden', eff !== 'bar' || stCtx);
   $('#stickerKind').classList.toggle('hidden', !isSt);
-  $('#emojiRow').classList.toggle('hidden', !(isSt && st.kind === 'emoji'));
+  const emo = isSt && st.kind === 'emoji';
+  $('#emojiRow').classList.toggle('hidden', !emo); $('#emojiGrid').classList.toggle('hidden', !emo); $('#emojiNote').classList.toggle('hidden', !emo);
+  if (emo) $$('#emojiGrid button').forEach(b => b.classList.toggle('on', b.textContent === st.ch));
   $('#stickerImgBtn').classList.toggle('hidden', !(isSt && st.kind === 'image'));
   $$('#stickerKind button').forEach(b => b.classList.toggle('on', b.dataset.k === (st.kind === 'shape' ? st.name : st.kind)));
   if (document.activeElement !== $('#barText')) $('#barText').value = r && r.effect === 'bar' ? (r.text || '') : S.defaults.text;
@@ -2719,6 +2726,17 @@ $('#emojiIn').addEventListener('input', (e) => {
   const v = e.target.value.trim(); if (!v) return;
   S.defaults.emoji = v; setSticker({ kind: 'emoji', ch: v });
 });
+// quick picks; the full system picker can only be opened by the person, from the keyboard
+const EMOJI = ['\u{1F648}', '\u{1F64A}', '\u{1F649}', '\u{1FAE3}', '\u{1F636}', '\u{1F910}', '\u{1F633}', '\u{1F975}', '\u{1F608}', '\u{1F47B}',
+  '\u{1F351}', '\u{1F346}', '\u{1F336}\uFE0F', '\u{1F352}', '\u{1F34C}', '\u{1F32D}', '\u{1F952}', '\u{1F369}', '\u{1F32E}', '\u{1F431}',
+  '\u2764\uFE0F', '\u{1F5A4}', '\u{1F48B}', '\u{1F525}', '\u{1F4A6}', '\u2B50', '\u2728', '\u{1F4A5}', '\u{1F6AB}', '\u26D4',
+  '\u{1F51E}', '\u274C', '\u2B1B', '\u26AB', '\u{1F534}', '\u{1F7E5}', '\u2605', '\u2716', '\u25CF', '\u25A0'];
+$('#emojiGrid').innerHTML = EMOJI.map(ch => `<button title="Use this as the sticker">${ch}</button>`).join('');
+$('#emojiGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.defaults.emoji = b.textContent; setSticker({ kind: 'emoji', ch: b.textContent });
+});
+$('#emojiNote').textContent = `For any other emoji or symbol, click the Emoji field and press ${onWindows ? 'Win + . (period)' : /Mac/i.test(navigator.platform || '') ? 'Ctrl + Cmd + Space' : 'your system emoji shortcut'} to open the system picker.`;
 $('#stickerImgBtn').addEventListener('click', () => $('#stickerFile').click());
 $('#stickerFile').addEventListener('change', (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
