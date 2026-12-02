@@ -191,9 +191,9 @@
   #busyTop { position: sticky; top: 0; left: 0; z-index: 5; margin-bottom: -8px; border-width: 0 0 1px; }
 
   /* ---------- right-click menu ---------- */
-  #updToast { position: fixed; z-index: 60; right: 12px; bottom: 34px; width: 300px; background: var(--pane); border: 1px solid var(--rule); box-shadow: 3px 3px 0 var(--rule); }
-  #updToast p { margin: 0; padding: 8px 10px; }
-  #updToast .row { display: flex; padding: 0 10px 10px; gap: 0; }
+  #updToast { position: fixed; z-index: 60; left: 50%; bottom: 48px; transform: translateX(-50%); box-sizing: content-box; width: 46ch; max-width: calc(100vw - 50px); padding: 10px 12px; display: grid; gap: 8px; background: var(--pane); border: 1px solid var(--rule); box-shadow: 3px 3px 0 var(--rule); }
+  #updToast p { margin: 0; }
+  #updToast .row { display: flex; gap: 0; }
   #updToast .row button { flex: 1; }
   #updToast .row button + button { margin-left: -1px; }
   #updGo { background: var(--green); color: #fff; }
@@ -651,7 +651,7 @@ const FILTER_OK = (() => {
 function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- version */
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 // window.cx1 exists only inside the desktop app; it downloads newer app files
 // from the GitHub repo. In a browser the page is simply whatever was served.
 const upd = { state: null, version: null };
@@ -665,8 +665,19 @@ function promptUpdate(st, manual) {
     : `CX-1 ${st.version} is available.${S.docs.length ? ' Updating closes the open files.' : ''}`;
   $('#updGo').textContent = (st.state === 'installer' ? 'Get installer' : 'Update now') + (manual ? ' (Space)' : '');
   $('#updLater').textContent = 'Later' + (manual ? ' (Esc)' : '');
-  t.classList.remove('hidden');
+  t.classList.remove('hidden'); placeUpdatePrompt();
 }
+// centred on the image area (where the "no image" box sits), a little above its bottom edge
+let emptyW = 0;
+function placeUpdatePrompt() {
+  const t = $('#updToast'); if (t.classList.contains('hidden')) return;
+  const v = $('#viewport').getBoundingClientRect(), box = $('#empty div').getBoundingClientRect();
+  if (box.width) emptyW = box.width;      // same width as the "no image loaded" box
+  t.style.width = emptyW ? (emptyW - 26) + 'px' : '';
+  t.style.left = (v.left + v.width / 2) + 'px';
+  t.style.bottom = (window.innerHeight - v.bottom + 24) + 'px';
+}
+window.addEventListener('resize', placeUpdatePrompt);
 function closeUpdatePrompt() { $('#updToast').classList.add('hidden'); upd.keys = false; }
 function goUpdate() {
   closeUpdatePrompt();
