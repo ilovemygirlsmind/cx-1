@@ -1,0 +1,30 @@
+{
+  "name": "cx-1",
+  "version": "1.0.0",
+  "description": "CX-1: manual and assisted image censoring. Everything runs on your machine.",
+  "author": "ilovemygirlsmind",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/ilovemygirlsmind/cx-1",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.ilovemygirlsmind.cx1",
+    "productName": "CX-1",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["index.html", "desktop/**", "vendor/**", "models/**", "LICENSE"],
+    "asar": true,
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "CX-1-Setup-${version}.${ext}" },
+    "portable": { "artifactName": "CX-1-Portable-${version}.${ext}" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.graphics-design", "artifactName": "CX-1-${version}-${arch}.${ext}" },
+    "linux": { "target": ["AppImage"], "category": "Graphics", "artifactName": "CX-1-${version}.${ext}" }
+  }
+}

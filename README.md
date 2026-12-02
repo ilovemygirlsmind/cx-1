@@ -111,6 +111,17 @@ It uses the [NudeNet](https://github.com/notAI-tech/NudeNet) `320n.onnx` model, 
 
 For anything truly sensitive (passwords, ID numbers, faces you need to protect), use a **Bar** or **Static**. They destroy the pixels completely. Light blur or small pixel blocks on text can sometimes be reversed or guessed, so use strong settings when you rely on them.
 
+## Desktop app
+
+CX-1 also runs as a desktop app (Windows, macOS, Linux): the same single page in its own window, fully offline, with Detect and the Text tool built in.
+
+- **Download:** installers are on the [Releases](https://github.com/ilovemygirlsmind/cx-1/releases) page. On Windows take `CX-1-Setup-x.y.z.exe` (installs, adds a Start menu entry) or `CX-1-Portable-x.y.z.exe` (single file, nothing installed).
+- **Unsigned:** the builds are not code-signed, so Windows SmartScreen says "Windows protected your PC" the first time (More info, then Run anyway), and macOS needs right-click, Open.
+- **Run from source:** `npm install`, then `npm start`.
+- **Build:** `npm run dist` builds for the system you are on. Pushing a tag such as `v1.0.1` makes GitHub build all three and attach them to a release.
+
+The shell is `desktop/main.js` (Electron). It serves the app's own files from a private `app://` address and opens web links in your normal browser; it makes no network requests of its own.
+
 ## Licence
 
 CX-1 is released under the [GNU Affero General Public License v3.0](LICENSE).
