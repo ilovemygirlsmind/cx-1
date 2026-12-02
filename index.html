@@ -63,9 +63,6 @@
   }
   button, select, input { font: inherit; color: inherit; border-radius: 0; }
   .hidden { display: none !important; }
-  /* Windows draws this bold thinner than macOS and Linux do, so headers take a hairline outline
-     in the text colour there (--boost, set by the script on Windows only). */
-  h2, strong, .brand, #ctx .cap { -webkit-text-stroke: var(--boost, 0px) currentColor; }
   h2 span { -webkit-text-stroke: 0; }
 
   /* ---------- controls ---------- */
@@ -646,7 +643,7 @@ const FILTER_OK = (() => {
 function msg(text) { $('#stMsg').textContent = text; }
 
 /* ------------------------------------------------------------- version */
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 // window.cx1 exists only inside the desktop app; it downloads newer app files
 // from the GitHub repo. In a browser the page is simply whatever was served.
 const upd = { state: null, version: null };
@@ -2688,9 +2685,7 @@ $('#modelFile').addEventListener('change', async (e) => {
 });
 updateDetect();
 
-// Windows draws this bold thinner than macOS and Linux do, so headers get a hairline outline there
 const onWindows = /Win/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
-if (onWindows) document.documentElement.style.setProperty('--boost', '0.15px');
 try { localStorage.removeItem('cx1.boost'); } catch { /* storage unavailable */ }
 
 // report whether the embedded font's two weights actually loaded here
